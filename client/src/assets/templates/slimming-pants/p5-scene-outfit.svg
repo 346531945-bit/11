@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="640" viewBox="0 0 360 640">
+<rect x="0" y="0" width="360" height="640" fill="#fafafa"/>
+<rect x="1" y="1" width="358" height="638" fill="none" stroke="#333" stroke-width="2"/>
+<text x="14" y="18" font-family="sans-serif" font-size="9" font-weight="normal" fill="#999" text-anchor="start">塑身裤 · P5</text>
+<line x1="1" y1="77" x2="359" y2="77" stroke="#333" stroke-width="2"/>
+<text x="180" y="46" font-family="sans-serif" font-size="14" font-weight="bold" fill="#999" text-anchor="middle">紧身牛仔 · 穿出曲线</text>
+<defs><clipPath id="scene"><rect x="14" y="90" width="332" height="420"/></clipPath></defs>
+<rect x="14" y="90" width="332" height="420" fill="#fafafa" stroke="#333" stroke-width="2"/>
+<g clip-path="url(#scene)">
+<line x1="-406" y1="510" x2="14" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-388" y1="510" x2="32" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-370" y1="510" x2="50" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-352" y1="510" x2="68" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-334" y1="510" x2="86" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-316" y1="510" x2="104" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-298" y1="510" x2="122" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-280" y1="510" x2="140" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-262" y1="510" x2="158" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-244" y1="510" x2="176" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-226" y1="510" x2="194" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-208" y1="510" x2="212" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-190" y1="510" x2="230" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-172" y1="510" x2="248" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-154" y1="510" x2="266" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-136" y1="510" x2="284" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-118" y1="510" x2="302" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-100" y1="510" x2="320" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-82" y1="510" x2="338" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-64" y1="510" x2="356" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-46" y1="510" x2="374" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-28" y1="510" x2="392" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="-10" y1="510" x2="410" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="8" y1="510" x2="428" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="26" y1="510" x2="446" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="44" y1="510" x2="464" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="62" y1="510" x2="482" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="80" y1="510" x2="500" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="98" y1="510" x2="518" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="116" y1="510" x2="536" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="134" y1="510" x2="554" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="152" y1="510" x2="572" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="170" y1="510" x2="590" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="188" y1="510" x2="608" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="206" y1="510" x2="626" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="224" y1="510" x2="644" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="242" y1="510" x2="662" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="260" y1="510" x2="680" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="278" y1="510" x2="698" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="296" y1="510" x2="716" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="314" y1="510" x2="734" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="332" y1="510" x2="752" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="350" y1="510" x2="770" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="368" y1="510" x2="788" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="386" y1="510" x2="806" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+<line x1="404" y1="510" x2="824" y2="90" stroke="#e5e5e5" stroke-width="1"/>
+</g>
+<text x="28" y="112" font-family="sans-serif" font-size="9" font-weight="normal" fill="#999" text-anchor="start">场景示意（浅灰斜线）</text>
+<rect x="99" y="120" width="162" height="360" fill="#fafafa" stroke="#333" stroke-width="2"/>
+<circle cx="180" cy="170" r="22" fill="#efefef" stroke="#333" stroke-width="2"/>
+<rect x="140" y="200" width="80" height="140" fill="#efefef" stroke="#333" stroke-width="2"/>
+<line x1="180" y1="340" x2="164" y2="452" stroke="#333" stroke-width="2"/>
+<line x1="180" y1="340" x2="196" y2="452" stroke="#333" stroke-width="2"/>
+<text x="180" y="468" font-family="sans-serif" font-size="9" font-weight="normal" fill="#999" text-anchor="middle">人物全身剪影 45%</text>
+<line x1="1" y1="525" x2="359" y2="525" stroke="#333" stroke-width="2"/>
+<rect x="14" y="543" width="332" height="76" fill="#fafafa" stroke="#333" stroke-width="2"/>
+<text x="180" y="570" font-family="sans-serif" font-size="11" font-weight="normal" fill="#999" text-anchor="middle">塑身裤产品信息条</text>
+<text x="180" y="592" font-family="sans-serif" font-size="9" font-weight="normal" fill="#999" text-anchor="middle">品名 / 核心卖点 / 尺码颜色</text>
+</svg>

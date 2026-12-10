@@ -1,0 +1,117 @@
+{
+  "id": "product_image_info_extraction_for_cross_border_ecommerce_1",
+  "pluginKey": "@official-plugins/ai-image-to-json",
+  "pluginVersion": "1.0.18",
+  "name": "跨境电商产品图片信息结构化提取",
+  "description": "从产品参考图中自动提取结构化的产品信息，输出结果直接用于跨境电商短视频带货的脚本和分镜生成。",
+  "icon": "",
+  "paramsSchema": {
+    "type": "object",
+    "properties": {
+      "product_image": {
+        "type": "array",
+        "format": "plugin-image-url",
+        "description": "待提取信息的产品参考图片",
+        "items": {
+          "type": "string"
+        }
+      },
+      "additional_extraction_requirements": {
+        "type": "string",
+        "description": "额外的提取要求（可选）"
+      }
+    },
+    "required": [
+      "product_image"
+    ]
+  },
+  "formValue": {
+    "images": "{{input.product_image}}",
+    "jsonStructure": [
+      {
+        "name": "name",
+        "paramDescription": "产品名称",
+        "paramType": "String"
+      },
+      {
+        "paramType": "String",
+        "name": "category",
+        "paramDescription": "产品类目"
+      },
+      {
+        "name": "targetAudience",
+        "paramDescription": "目标人群",
+        "paramType": "String"
+      },
+      {
+        "name": "painPoints",
+        "paramDescription": "人群痛点",
+        "paramType": "String"
+      },
+      {
+        "name": "sellingPoints",
+        "paramDescription": "核心卖点列表，items schema: {point: string(卖点内容)}",
+        "paramType": "Array"
+      },
+      {
+        "name": "uniqueSellingPoint",
+        "paramDescription": "差异化卖点",
+        "paramType": "String"
+      },
+      {
+        "paramType": "String",
+        "name": "mainView",
+        "paramDescription": "标准主视角"
+      },
+      {
+        "name": "material",
+        "paramDescription": "材质",
+        "paramType": "String"
+      },
+      {
+        "name": "colorVariants",
+        "paramDescription": "颜色款式变体",
+        "paramType": "String"
+      },
+      {
+        "name": "sizeSpec",
+        "paramDescription": "尺寸规格重量",
+        "paramType": "String"
+      },
+      {
+        "name": "keyStructure",
+        "paramDescription": "关键结构特征",
+        "paramType": "String"
+      },
+      {
+        "name": "usageScenario",
+        "paramDescription": "使用场景",
+        "paramType": "String"
+      },
+      {
+        "name": "howToUse",
+        "paramDescription": "使用方式演示动作",
+        "paramType": "String"
+      },
+      {
+        "name": "beforeAfter",
+        "paramDescription": "适合的前后对比效果",
+        "paramType": "String"
+      },
+      {
+        "name": "hookType",
+        "paramDescription": "推荐钩子类型",
+        "paramType": "String"
+      }
+    ],
+    "modelID": "2015",
+    "modelParams": {
+      "maxTokens": 8192,
+      "temperature": 0.5
+    },
+    "prompt": "你是一位专业的跨境电商产品分析专家，擅长从产品图片中挖掘适合短视频带货的核心信息。\n\n请从提供的产品参考图中提取指定字段的信息，提取的结果需要直接能够用于后续的短视频脚本和分镜生成。\n\n提取要求：\n1. 所有字段信息必须基于图片内容客观提取，不要主观臆造\n2. sellingPoints字段需要提取至少3个核心卖点，每个卖点要具体、有吸引力，符合跨境电商用户需求\n3. hookType字段需要根据产品特点推荐适合的短视频开头钩子类型，例如：痛点直击、效果展示、福利预告、疑问引导等\n4. 所有文本内容使用英文表述，适合跨境电商面向海外用户的场景\n5. 如果图片中没有明确信息的字段，请填写空字符串\n\n额外要求：{{input.additional_extraction_requirements}}"
+  },
+  "createdAt": 1793175495459,
+  "updatedAt": 1793175495459,
+  "createdBy": 7576034100142689244
+}

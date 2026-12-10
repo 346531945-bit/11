@@ -1,0 +1,8 @@
+{
+  "app_id": "app_17gxvesq613",
+  "name": "淮安齐美AI电商生产线工作台",
+  "type": "full_stack",
+  "dev": { "port": 5173 },
+  "build": { "command": ["npm", "run", "build"], "output": "dist" },
+  "run": { "command": ["npm", "run", "start"] }
+}

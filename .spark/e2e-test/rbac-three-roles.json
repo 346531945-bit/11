@@ -1,0 +1,11 @@
+{"cases":[
+  {"id":1,"priority":"p0","description":"管理员角色登录，左侧导航显示全部菜单（总览/产品库/脚本库/人物形象库/AI视频制作/AI视频生成/技能库/账号与权限/角色管理/API授权/操作日志）","identity":{"mode":"auth","confirmedRoleIds":["admin"]}},
+  {"id":2,"priority":"p0","description":"管理员可进入账号与权限页面，看到角色列表和权限配置Tab","identity":{"mode":"auth","confirmedRoleIds":["admin"]}},
+  {"id":3,"priority":"p0","description":"管理员可进入API授权页面，看到服务商配置和任务绑定两个Tab","identity":{"mode":"auth","confirmedRoleIds":["admin"]}},
+  {"id":4,"priority":"p0","description":"管理员可进入操作日志页面，看到日志列表","identity":{"mode":"auth","confirmedRoleIds":["admin"]}},
+  {"id":5,"priority":"p0","description":"运营人员角色登录，左侧导航不显示账号与权限、角色管理、API授权、操作日志等管理类菜单","identity":{"mode":"auth","confirmedRoleIds":["operator"]}},
+  {"id":6,"priority":"p0","description":"运营人员可进入产品库页面（只读查看）","identity":{"mode":"auth","confirmedRoleIds":["operator"]}},
+  {"id":7,"priority":"p0","description":"运营人员可进入AI视频制作和AI视频生成页面","identity":{"mode":"auth","confirmedRoleIds":["operator"]}},
+  {"id":8,"priority":"p1","description":"游客（只读查看）角色登录，左侧导航不显示管理类菜单","identity":{"mode":"auth","confirmedRoleIds":["viewer"]}},
+  {"id":9,"priority":"p1","description":"游客可进入产品库页面查看","identity":{"mode":"auth","confirmedRoleIds":["viewer"]}}
+]}

@@ -1,0 +1,3 @@
+{"cases":[
+  {"id":1,"priority":"p0","description":"打开线上应用首页，预期页面正常渲染不白屏，控制台无致命JS错误","identity":{"mode":"auth"}}
+]}

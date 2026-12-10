@@ -1,0 +1,177 @@
+{
+  "id": "cross_border_ecommerce_short_video_script_generation_1",
+  "pluginKey": "@official-plugins/ai-text-to-json",
+  "pluginVersion": "1.0.26",
+  "name": "跨境电商短视频脚本结构化生成",
+  "description": "从产品信息自动生成完整的跨境电商带货脚本，包含脚本结构、分镜、人物设定、场景设定等20+字段的结构化JSON输出",
+  "icon": "",
+  "paramsSchema": {
+    "type": "object",
+    "properties": {
+      "target_market": {
+        "type": "string",
+        "description": "目标市场地区（如欧美、东南亚、中东等）"
+      },
+      "video_duration": {
+        "type": "string",
+        "description": "视频期望时长（如15秒、30秒、60秒等）"
+      },
+      "additional_requirements": {
+        "type": "string",
+        "description": "额外的脚本生成要求（可选）"
+      },
+      "product_info": {
+        "type": "string",
+        "description": "产品详细信息，包括产品名称、功能、卖点、目标受众、价格、使用场景等"
+      }
+    },
+    "required": [
+      "product_info",
+      "target_market",
+      "video_duration"
+    ]
+  },
+  "formValue": {
+    "prompt": "你是一位专业的跨境电商短视频脚本策划专家，拥有丰富的海外短视频带货经验，擅长根据不同市场用户喜好创作高转化率的带货脚本。\n\n请根据以下产品信息生成完整的跨境电商带货脚本JSON：\n产品信息：{{input.product_info}}\n目标市场：{{input.target_market}}\n视频时长：{{input.video_duration}}\n额外要求：{{input.additional_requirements}}\n\n生成要求：\n1. 脚本必须符合目标市场的文化背景和用户喜好\n2. 内容要突出产品核心卖点，具有强烈的吸引力和转化引导\n3. 分镜设计要紧凑连贯，符合短视频节奏\n4. 所有字段内容都必须符合实际短视频拍摄需求，具有可执行性\n5. 语言风格要符合目标市场的本地化表达",
+    "jsonStructure": [
+      {
+        "name": "hookType",
+        "paramDescription": "视频开头钩子类型（如问题式、福利式、场景式等）",
+        "paramType": "String"
+      },
+      {
+        "name": "overallStructure",
+        "paramDescription": "视频整体结构说明",
+        "paramType": "String"
+      },
+      {
+        "name": "shotCount",
+        "paramDescription": "分镜总数量",
+        "paramType": "String"
+      },
+      {
+        "name": "lensLanguage",
+        "paramDescription": "镜头语言说明",
+        "paramType": "String"
+      },
+      {
+        "paramDescription": "转场风格",
+        "paramType": "String",
+        "name": "transitionStyle"
+      },
+      {
+        "name": "bgmStyle",
+        "paramDescription": "背景音乐风格",
+        "paramType": "String"
+      },
+      {
+        "name": "narrationLanguage",
+        "paramDescription": "旁白语言类型",
+        "paramType": "String"
+      },
+      {
+        "paramType": "String",
+        "name": "characterSetting",
+        "paramDescription": "人物整体设定"
+      },
+      {
+        "name": "sceneStyle",
+        "paramDescription": "整体场景风格",
+        "paramType": "String"
+      },
+      {
+        "name": "voiceTimbre",
+        "paramDescription": "配音音色要求",
+        "paramType": "String"
+      },
+      {
+        "name": "subtitleStyle",
+        "paramDescription": "字幕风格",
+        "paramType": "String"
+      },
+      {
+        "paramDescription": "配音语速",
+        "paramType": "String",
+        "name": "speechRate"
+      },
+      {
+        "name": "characterRole",
+        "paramDescription": "人物角色定位",
+        "paramType": "String"
+      },
+      {
+        "paramType": "String",
+        "name": "characterAge",
+        "paramDescription": "人物年龄设定"
+      },
+      {
+        "name": "characterOutfit",
+        "paramDescription": "人物服装搭配",
+        "paramType": "String"
+      },
+      {
+        "name": "characterMakeup",
+        "paramDescription": "人物妆容设定",
+        "paramType": "String"
+      },
+      {
+        "name": "characterExpression",
+        "paramDescription": "人物表情要求",
+        "paramType": "String"
+      },
+      {
+        "name": "characterFigure",
+        "paramDescription": "人物身材特征",
+        "paramType": "String"
+      },
+      {
+        "name": "characterTags",
+        "paramDescription": "人物标签（如时尚达人、普通消费者等）",
+        "paramType": "String"
+      },
+      {
+        "name": "environmentScene",
+        "paramDescription": "环境场景描述",
+        "paramType": "String"
+      },
+      {
+        "name": "environmentLighting",
+        "paramDescription": "环境灯光要求",
+        "paramType": "String"
+      },
+      {
+        "name": "environmentShootingStyle",
+        "paramDescription": "环境拍摄风格",
+        "paramType": "String"
+      },
+      {
+        "paramDescription": "产品使用前后对比说明",
+        "paramType": "String",
+        "name": "beforeAfter"
+      },
+      {
+        "name": "fullNarration",
+        "paramDescription": "完整旁白文本",
+        "paramType": "String"
+      },
+      {
+        "paramType": "Array",
+        "name": "shots",
+        "paramDescription": "分镜列表，items schema: {shotNo: string(分镜序号), duration: string(时长), shotType: string(镜头类型), description: string(画面描述), dialogueOriginal: string(原版对话), dialogueChinese: string(中文翻译对话), subtitle: string(字幕内容)}"
+      },
+      {
+        "paramDescription": "拍摄和制作时需要避免的内容列表",
+        "paramType": "Array",
+        "name": "negativePrompts"
+      }
+    ],
+    "modelID": "2015",
+    "modelParams": {
+      "maxTokens": 8192,
+      "temperature": 0.5
+    }
+  },
+  "createdAt": 1793177651620,
+  "updatedAt": 1793177651620,
+  "createdBy": 7576034100142689244
+}

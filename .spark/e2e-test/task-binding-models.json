@@ -1,0 +1,8 @@
+{"cases": [
+  {"id": 1, "priority": "p0", "description": "打开 /api 页面的「任务绑定」Tab，页面正常加载"},
+  {"id": 2, "priority": "p0", "description": "文本脚本生成任务，选择智增增服务商后，模型下拉框能列出可用的文本模型（非空，不显示「该服务商暂无适配模型」）"},
+  {"id": 3, "priority": "p0", "description": "视频理解任务，选择智增增服务商后，模型下拉框能列出视频理解类模型"},
+  {"id": 4, "priority": "p0", "description": "视频生成任务，选择智颖AI服务商后，模型下拉框能列出3个视频模型（SD-特价、wan3.0-video、wan3.0-prime）"},
+  {"id": 5, "priority": "p0", "description": "视频生成任务，选择 WuyeAI 服务商后，模型下拉框能列出视频生成类模型（如 Minimax-H3 系列）"},
+  {"id": 6, "priority": "p1", "description": "选择模型后能保存绑定，保存成功且当前主用显示更新"}
+]}

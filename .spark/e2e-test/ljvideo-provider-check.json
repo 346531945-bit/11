@@ -1,0 +1,7 @@
+{"cases":[
+  {"id":1,"priority":"p0","description":"进入 API 授权页面，服务商配置 Tab 下预期显示 4 个服务商卡片"},
+  {"id":2,"priority":"p0","description":"服务商列表中可见灵境视频（ljvideo）卡片，显示启用状态和 video_generation 等能力标签"},
+  {"id":3,"priority":"p0","description":"灵境视频卡片显示模型数量不为 0"},
+  {"id":4,"priority":"p1","description":"切换到费用情况 Tab，费用统计页面正常加载，显示总费用和服务商分布饼图，无白屏报错"},
+  {"id":5,"priority":"p1","description":"费用统计中服务商明细包含智增增、智颖AI、WuyeAI 等已有成功调用的服务商"}
+]}

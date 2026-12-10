@@ -1,0 +1,7 @@
+{"cases":[
+  {"id":1,"priority":"p0","description":"打开首页/flow，页面标题和导航栏可见，无白屏"},
+  {"id":2,"priority":"p0","description":"打开脚本库页面/scripts，列表能渲染出至少1条脚本，表格有内容"},
+  {"id":3,"priority":"p1","description":"脚本库页面底部有分页控件，显示当前页和总页数"},
+  {"id":4,"priority":"p1","description":"点击分页下一页按钮，列表内容切换到第二页"},
+  {"id":5,"priority":"p0","description":"点击脚本列表第一条脚本打开详情，详情页能正常渲染脚本内容（分镜、正文等），无白屏无报错"}
+]}

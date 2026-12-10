@@ -1,0 +1,4 @@
+{"cases":[
+  {"id":1,"priority":"p0","description":"打开视频任务列表页（/flow），等待页面加载完成，检查无未捕获的 Promise rejection 错误，控制台无 null 报错","identity":{"mode":"auth"}},
+  {"id":2,"priority":"p1","description":"打开概览/首页，等待数据加载，检查控制台无未捕获异常","identity":{"mode":"auth"}}
+]}

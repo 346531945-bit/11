@@ -1,0 +1,9 @@
+{"cases":[
+  {"id":1,"priority":"p0","description":"打开 /hook-tests 页面，标题显示 AI 视频生成，主输入区包含图片/视频虚线附件框、提示词输入框、底部工具栏（模型/分辨率时长/数量/齿轮/生成视频按钮）"},
+  {"id":2,"priority":"p0","description":"点击图片附件框，弹出对话框包含产品库选择和本地上传两个Tab，默认显示产品库选择"},
+  {"id":3,"priority":"p0","description":"图片弹窗切换到本地上传Tab，显示上传区域和选择文件按钮"},
+  {"id":4,"priority":"p0","description":"点击视频附件框，弹出对话框包含本地上传和从素材选择两个Tab"},
+  {"id":5,"priority":"p0","description":"生成按钮文案为生成视频，点击时若未选产品显示错误提示请选择产品"},
+  {"id":6,"priority":"p0","description":"下方显示视频任务列表，从 /api/video-tasks 接口加载，包含任务编号/产品/模型/状态/时长等信息"},
+  {"id":7,"priority":"p1","description":"底部工具栏的分辨率·画幅·时长面板正常，时长可手动输入数字"}
+]}

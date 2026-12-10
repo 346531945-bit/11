@@ -1,0 +1,9 @@
+{"cases":[
+  {"id":1,"priority":"p0","description":"进入账号与权限页面，预期显示双 Tab（角色与成员、权限配置）及 3 个角色列表"},
+  {"id":2,"priority":"p0","description":"角色列表中显示管理员、运营人员、只读查看 3 个角色，且每个角色显示成员摘要信息"},
+  {"id":3,"priority":"p1","description":"切换到权限配置 Tab，预期显示角色卡片列表"},
+  {"id":4,"priority":"p0","description":"进入 API 授权页面，切换到费用情况 Tab，预期显示统计卡片和时间范围筛选"},
+  {"id":5,"priority":"p1","description":"费用情况页显示费用趋势图、服务商占比饼图和任务类型柱状图"},
+  {"id":6,"priority":"p1","description":"进入 AI 视频制作页，切换到视频任务列表 Tab，预期表格中显示费用列和消耗积分列"},
+  {"id":7,"priority":"p1","description":"左侧导航栏中可见账号与权限菜单入口"}
+]}
