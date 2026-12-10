@@ -106,18 +106,20 @@ export class ProductsV2Service {
   }
 
   async categories(): Promise<Array<{ code: string; name: string; productCount: number }>> {
-    const rows = await this.db
-      .select({
-        code: category.categoryCode,
-        name: category.categoryName,
-        productCount: sql<number>`(
-          select count(*) from app.product p
-          where p.category_code = ${category.categoryCode} and p.is_deleted = false
-        )`,
-      })
+    const cats = await this.db
+      .select({ code: category.categoryCode, name: category.categoryName })
       .from(category)
-      .where(eq(category.isDeleted, false))
-      .orderBy(desc(category.categoryCode));
-    return rows.map((r) => ({ ...r, productCount: Number(r.productCount) }));
+      .where(eq(category.isDeleted, false));
+
+    const counts = await this.db
+      .select({ code: product.categoryCode, total: count() })
+      .from(product)
+      .where(eq(product.isDeleted, false))
+      .groupBy(product.categoryCode);
+
+    const map = new Map(counts.map((c) => [c.code, Number(c.total)]));
+    return cats
+      .map((c) => ({ code: c.code, name: c.name, productCount: map.get(c.code) ?? 0 }))
+      .sort((a, b) => b.productCount - a.productCount);
   }
 }
