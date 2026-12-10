@@ -6,9 +6,7 @@ import { All, Controller, Get, Post } from '@nestjs/common';
 
 const ROLE_RESPONSE = { code: 0, message: 'ok', data: { roleList: ['admin'] } };
 const POINTS_RESPONSE = [
-  { action: '*', subject: '*' },
-  { action: 'read', subject: 'Overview' },
-  { action: 'manage', subject: 'Permission' },
+  { action: 'manage', subject: 'all' },
 ];
 
 @Controller()
