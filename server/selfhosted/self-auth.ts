@@ -1,7 +1,7 @@
 /**
  * 自建登录：单管理员账号 + HMAC 签名 Cookie 会话
  */
-import { Body, Controller, Get, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { SESSION, issueSessionToken, verifySessionToken } from './platform.module';
 
@@ -129,6 +129,7 @@ export function sessionMiddleware(req: Request, res: Response, next: () => void)
 @Controller('api/auth')
 export class SelfAuthController {
   @Post('login')
+  @HttpCode(200)
   login(
     @Body() body: { email?: string; password?: string },
     @Req() req: Request,

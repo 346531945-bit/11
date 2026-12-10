@@ -47,7 +47,9 @@ if [ -d "$DIST_DIR/client" ]; then
   if [ -d "$ROOT_DIR/client/public" ]; then
     cp -R "$ROOT_DIR/client/public/." "$DIST_DIR/dist/client/"
   fi
-  find "$DIST_DIR/client" -maxdepth 1 -name "*.html" -exec mv {} "$DIST_DIR/dist/client/" \;
+  # vite 产物可能在 dist/client/client/ 下，递归找所有 html
+  find "$DIST_DIR/client" -name "*.html" -exec mv {} "$DIST_DIR/dist/client/" \;
+  rmdir "$DIST_DIR/client/client" 2>/dev/null || true
 fi
 rm -rf "$DIST_DIR/scripts" "$DIST_DIR/tsconfig.node.tsbuildinfo"
 

@@ -11,11 +11,9 @@ CREATE TABLE "agent_run_steps" (
 	"completed_at" timestamptz (3),
 	"latency_ms" integer,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "agent_runs" (
@@ -38,11 +36,9 @@ CREATE TABLE "agent_runs" (
 	"product_code" varchar(64),
 	"source" varchar(32) DEFAULT 'web' NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_updated_by" text,
 	CONSTRAINT "agent_runs_run_no_unique" UNIQUE("run_no")
 );
 --> statement-breakpoint
@@ -71,11 +67,9 @@ CREATE TABLE "api_configs" (
 	"is_builtin" boolean DEFAULT false NOT NULL,
 	"remark" text NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "authz_permissions" (
@@ -84,9 +78,9 @@ CREATE TABLE "authz_permissions" (
 	"subject" varchar(100) NOT NULL,
 	"description" text,
 	"_created_at" timestamptz (6) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile",
+	"_created_by" text,
 	"_updated_at" timestamptz (6) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile"
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "authz_role_permissions" (
@@ -94,9 +88,9 @@ CREATE TABLE "authz_role_permissions" (
 	"role_key" varchar(100) NOT NULL,
 	"permission_id" uuid NOT NULL,
 	"_created_at" timestamptz (6) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile",
+	"_created_by" text,
 	"_updated_at" timestamptz (6) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile"
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "categories" (
@@ -106,11 +100,9 @@ CREATE TABLE "categories" (
 	"description" text,
 	"keywords" varchar(255)[] DEFAULT '{}' NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_updated_by" text,
 	CONSTRAINT "categories_name_unique" UNIQUE("name")
 );
 --> statement-breakpoint
@@ -141,11 +133,9 @@ CREATE TABLE "characters" (
 	"model_info" text NOT NULL,
 	"country" varchar(20) DEFAULT 'vn' NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_updated_by" text,
 	CONSTRAINT "characters_code_unique" UNIQUE("code")
 );
 --> statement-breakpoint
@@ -164,11 +154,9 @@ CREATE TABLE "consistency_checks" (
 	"error_message" text NOT NULL,
 	"detail" jsonb DEFAULT '{}' NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "cost_budgets" (
@@ -179,11 +167,9 @@ CREATE TABLE "cost_budgets" (
 	"enabled" boolean DEFAULT true NOT NULL,
 	"remark" varchar(500),
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_updated_by" text,
 	CONSTRAINT "cost_budgets_month_unique" UNIQUE("month")
 );
 --> statement-breakpoint
@@ -208,11 +194,9 @@ CREATE TABLE "cost_logs" (
 	"currency" varchar(10) DEFAULT 'CNY',
 	"raw_receipt" jsonb,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "creative_tracking_runs" (
@@ -226,11 +210,9 @@ CREATE TABLE "creative_tracking_runs" (
 	"started_at" timestamptz (3),
 	"completed_at" timestamptz (3),
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_updated_by" text,
 	CONSTRAINT "creative_tracking_runs_run_date_unique" UNIQUE("run_date")
 );
 --> statement-breakpoint
@@ -256,11 +238,9 @@ CREATE TABLE "creative_videos" (
 	"batch_date" date,
 	"duration" numeric DEFAULT '0' NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "creator_accounts" (
@@ -276,11 +256,9 @@ CREATE TABLE "creator_accounts" (
 	"priority" integer DEFAULT 0 NOT NULL,
 	"remark" text NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "custom_models" (
@@ -298,11 +276,9 @@ CREATE TABLE "custom_models" (
 	"output_price" numeric,
 	"display_name" varchar(200),
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "design_principles" (
@@ -316,11 +292,9 @@ CREATE TABLE "design_principles" (
 	"is_enabled" boolean DEFAULT true NOT NULL,
 	"sort_order" integer DEFAULT 0 NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_updated_by" text,
 	CONSTRAINT "design_principles_principle_no_unique" UNIQUE("principle_no")
 );
 --> statement-breakpoint
@@ -342,11 +316,9 @@ CREATE TABLE "errors" (
 	"resolved_note" text,
 	"resolved_at" timestamptz (3),
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_updated_by" text,
 	CONSTRAINT "errors_code_unique" UNIQUE("code")
 );
 --> statement-breakpoint
@@ -368,11 +340,9 @@ CREATE TABLE "final_video_cover_frames" (
 	"is_selected" boolean DEFAULT false NOT NULL,
 	"rank_no" integer DEFAULT 0 NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "final_videos" (
@@ -425,11 +395,9 @@ CREATE TABLE "final_videos" (
 	"publish_caption" text NOT NULL,
 	"publish_hashtags" jsonb DEFAULT '[]' NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_updated_by" text,
 	CONSTRAINT "final_videos_task_no_unique" UNIQUE("task_no")
 );
 --> statement-breakpoint
@@ -447,11 +415,9 @@ CREATE TABLE "flow_run_shots" (
 	"started_at" timestamptz (6),
 	"completed_at" timestamptz (6),
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "flow_runs" (
@@ -486,11 +452,9 @@ CREATE TABLE "flow_runs" (
 	"subtitle_enabled" boolean DEFAULT true NOT NULL,
 	"selected_shot_nos" jsonb DEFAULT '[]' NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "hook_test_reference_images" (
@@ -509,11 +473,9 @@ CREATE TABLE "hook_test_reference_images" (
 	"source_type" varchar(30) DEFAULT 'upload' NOT NULL,
 	"source_ref_id" varchar(100),
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "hook_test_steps" (
@@ -530,11 +492,9 @@ CREATE TABLE "hook_test_steps" (
 	"latency_ms" integer DEFAULT 0 NOT NULL,
 	"error_message" text NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "hook_tests" (
@@ -553,11 +513,9 @@ CREATE TABLE "hook_tests" (
 	"final_scores" jsonb DEFAULT '{}' NOT NULL,
 	"error_message" text NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "hook_variants" (
@@ -575,11 +533,9 @@ CREATE TABLE "hook_variants" (
 	"video_url" text NOT NULL,
 	"issues" text NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "operation_logs" (
@@ -592,14 +548,12 @@ CREATE TABLE "operation_logs" (
 	"detail" text NOT NULL,
 	"status" varchar(20) DEFAULT 'success' NOT NULL,
 	"error_message" text NOT NULL,
-	"operator" "user_profile",
+	"operator" text,
 	"operator_name" varchar(100) NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "product_image_set_items" (
@@ -629,11 +583,9 @@ CREATE TABLE "product_image_set_items" (
 	"retry_count" integer DEFAULT 0 NOT NULL,
 	"character_description" text,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "product_image_sets" (
@@ -656,11 +608,9 @@ CREATE TABLE "product_image_sets" (
 	"retry_count" integer DEFAULT 0 NOT NULL,
 	"selling_copy_generated" boolean DEFAULT false NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_updated_by" text,
 	CONSTRAINT "product_image_sets_set_no_unique" UNIQUE("set_no")
 );
 --> statement-breakpoint
@@ -691,11 +641,9 @@ CREATE TABLE "product_image_template_defs" (
 	"ab_variants" jsonb DEFAULT '[]' NOT NULL,
 	"principle_version" integer DEFAULT 1 NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "products" (
@@ -723,11 +671,9 @@ CREATE TABLE "products" (
 	"cost" numeric DEFAULT '0' NOT NULL,
 	"function_desc" text NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_updated_by" text,
 	CONSTRAINT "products_code_unique" UNIQUE("code")
 );
 --> statement-breakpoint
@@ -747,11 +693,9 @@ CREATE TABLE "prompt_templates" (
 	"category" varchar(100),
 	"product_code" varchar(100),
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "scripts" (
@@ -793,11 +737,9 @@ CREATE TABLE "scripts" (
 	"publish_gen_status" varchar(20) DEFAULT 'idle' NOT NULL,
 	"publish_gen_error" text NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_updated_by" text,
 	CONSTRAINT "scripts_code_unique" UNIQUE("code")
 );
 --> statement-breakpoint
@@ -813,11 +755,9 @@ CREATE TABLE "skills" (
 	"task_type" varchar(50),
 	"skill_type" varchar(50),
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "system_settings" (
@@ -827,11 +767,9 @@ CREATE TABLE "system_settings" (
 	"value_type" varchar(20) DEFAULT 'string' NOT NULL,
 	"description" varchar(255),
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_updated_by" text,
 	CONSTRAINT "system_settings_setting_key_unique" UNIQUE("setting_key")
 );
 --> statement-breakpoint
@@ -844,11 +782,9 @@ CREATE TABLE "task_bindings" (
 	"is_enabled" boolean DEFAULT true NOT NULL,
 	"is_deprecated" boolean DEFAULT false NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_updated_by" text,
 	CONSTRAINT "task_bindings_task_type_unique" UNIQUE("task_type")
 );
 --> statement-breakpoint
@@ -885,11 +821,9 @@ CREATE TABLE "video_tasks" (
 	"source" varchar(20) DEFAULT 'production' NOT NULL,
 	"ai_task_type" varchar(50) DEFAULT 'video_generation' NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_updated_by" text,
 	CONSTRAINT "video_tasks_task_no_unique" UNIQUE("task_no")
 );
 --> statement-breakpoint
@@ -906,11 +840,9 @@ CREATE TABLE "video_test_batches" (
 	"market" varchar(20) DEFAULT 'vn' NOT NULL,
 	"duration" varchar(10) DEFAULT '4s' NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "video_test_items" (
@@ -935,11 +867,9 @@ CREATE TABLE "video_test_items" (
 	"duration_ms" integer,
 	"result_url" text,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 CREATE TABLE "viral_recreation_tasks" (
@@ -958,11 +888,9 @@ CREATE TABLE "viral_recreation_tasks" (
 	"selected_product_ids" varchar(100)[] DEFAULT '{}' NOT NULL,
 	"duration" numeric DEFAULT '0' NOT NULL,
 	"_created_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_created_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL,
+	"_created_by" text,
 	"_updated_at" timestamptz (3) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	"_updated_by" "user_profile" DEFAULT CASE
-    WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL
+	"_updated_by" text
 );
 --> statement-breakpoint
 ALTER TABLE "agent_run_steps" ADD CONSTRAINT "agent_run_steps_run_id_fkey" FOREIGN KEY ("run_id") REFERENCES "public"."agent_runs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
