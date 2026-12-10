@@ -17,6 +17,7 @@ import { SkillsModule } from './modules/skills/skills.module';
 import { ApiConfigsModule } from './modules/api-configs/api-configs.module';
 import { OverviewModule } from './modules/overview/overview.module';
 import { CategoriesModule } from './modules/categories/categories.module';
+import { ProductsV2Module } from './modules/products-v2/products-v2.module';
 import { OperationLogsModule } from './modules/operation-logs/operation-logs.module';
 import { AiServiceModule } from './modules/ai-service/ai-service.module';
 import { VideoTasksModule } from './modules/video-tasks/video-tasks.module';
@@ -62,6 +63,7 @@ import { SelfHostedAuthModule } from './selfhosted/selfhosted.module';
     ApiConfigsModule,
     OverviewModule,
     CategoriesModule,
+    ProductsV2Module,
     OperationLogsModule,
     AiServiceModule,
     VideoTasksModule,
