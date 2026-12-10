@@ -1,5 +1,4 @@
 # 淮安齐美 AI 电商生产线工作台 —— 自托管镜像
-# 构建：docker compose -f deploy/docker-compose.yml build
 FROM node:22-bookworm AS builder
 
 WORKDIR /app
@@ -18,8 +17,8 @@ COPY . .
 RUN npm i --no-save --ignore-scripts --no-audit --no-fund --replace-registry-host=always \
       @lark-apaas/devtool-kits || echo "devtool-kits 安装失败，继续（路由定义将为空）"
 
-# 全量构建：server + client + 产物整理 + 依赖裁剪
-RUN only_frontend_change=false bash scripts/build_local.sh
+# 构建 server + client（用自托管脚本，不依赖 fullstack-cli、不裁剪依赖）
+RUN bash deploy/build.sh
 
 FROM node:22-bookworm-slim
 
@@ -30,6 +29,7 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 COPY --from=builder /app/dist /app/dist
+COPY --from=builder /app/node_modules /app/node_modules
 
 WORKDIR /app/dist
 EXPOSE 3000
