@@ -1,0 +1,22 @@
+[Unit]
+Description=Qemay AI Production Workbench
+After=network.target docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/qemay/dist
+EnvironmentFile=/opt/qemay/deploy/.env
+Environment=NODE_ENV=production
+Environment=SERVER_HOST=127.0.0.1
+Environment=SERVER_PORT=3000
+Environment=UPLOAD_DIR=/opt/qemay/uploads
+Environment=TZ=Asia/Shanghai
+ExecStart=/usr/local/node/bin/node server/main.js
+Restart=always
+RestartSec=3
+StandardOutput=append:/var/log/qemay-app.log
+StandardError=append:/var/log/qemay-app.log
+
+[Install]
+WantedBy=multi-user.target
