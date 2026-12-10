@@ -7,7 +7,7 @@ import {
 import {
   DRIZZLE_DATABASE,
   type PostgresJsDatabase,
-} from '@lark-apaas/fullstack-nestjs-core';
+} from '@server/selfhosted/platform.module';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { scripts } from '@server/database/schema';
 import type {

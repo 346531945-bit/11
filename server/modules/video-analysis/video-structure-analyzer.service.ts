@@ -3,7 +3,7 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
-import { FileService } from '@lark-apaas/fullstack-nestjs-core';
+import { FileService } from '@server/selfhosted/platform.module';
 import { extractJsonFromText } from '@server/common/utils/json-extract.util';
 import { parseInternalFilePath } from '@server/common/utils/file-path.util';
 import { normalizeVideoAnalysisStructure } from '@server/common/normalize/jsonb-normalize';

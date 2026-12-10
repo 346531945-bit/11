@@ -6,7 +6,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 import { eq } from 'drizzle-orm';
 import { firstValueFrom } from 'rxjs';
 import { apiConfigs, taskBindings } from '@server/database/schema';

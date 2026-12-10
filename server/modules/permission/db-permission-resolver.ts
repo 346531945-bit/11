@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
-import type { IPermissionResolver, PermissionPoint } from '@lark-apaas/fullstack-nestjs-core';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import type { IPermissionResolver, PermissionPoint } from '@server/selfhosted/platform.module';
+import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 import { authzRolePermissions, authzPermissions } from '../../database/schema';
 import { eq, inArray } from 'drizzle-orm';
 

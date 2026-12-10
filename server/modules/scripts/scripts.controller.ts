@@ -15,7 +15,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request } from 'express';
-import { NeedLogin, Can } from '@lark-apaas/fullstack-nestjs-core';
+import { NeedLogin, Can } from '@server/selfhosted/platform.module';
 
 interface UploadedVideoFile {
   fieldname: string;

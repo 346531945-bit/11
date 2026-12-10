@@ -11,7 +11,7 @@ import {
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { NeedLogin, Can } from '@lark-apaas/fullstack-nestjs-core';
+import { NeedLogin, Can } from '@server/selfhosted/platform.module';
 import { ProductImageSetsService } from './product-image-sets.service';
 import { TemplateDefsService } from './template-defs.service';
 import { CreateProductImageSetDto } from './dto/create-product-image-set.dto';

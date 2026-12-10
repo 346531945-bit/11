@@ -8,12 +8,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 // eslint-disable-next-line import/no-extraneous-dependencies
-import { PermissionService } from '@lark-apaas/nestjs-authzpaas';
+import { PermissionService } from '@server/selfhosted/platform.module';
 import { and, count, desc, eq, gte, sql } from 'drizzle-orm';
 import {
   DRIZZLE_DATABASE,
   type PostgresJsDatabase,
-} from '@lark-apaas/fullstack-nestjs-core';
+} from '@server/selfhosted/platform.module';
 import { errors } from '@server/database/schema';
 import { safeDateIso } from '@server/common/utils/date';
 import { OperationLogService } from '../operation-logs/operation-log.service';

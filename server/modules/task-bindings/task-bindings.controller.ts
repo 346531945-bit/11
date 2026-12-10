@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
-import { Can, NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { Can, NeedLogin } from '@server/selfhosted/platform.module';
 import { TaskBindingsService } from './task-bindings.service';
 import { UpdateTaskBindingDto } from './dto/update-task-binding.dto';
 import type { TaskBinding, TaskBindingHealthCheckResponse } from '@shared/api.interface';

@@ -10,7 +10,7 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import { Can, NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { Can, NeedLogin } from '@server/selfhosted/platform.module';
 import type { Request } from 'express';
 import { HookTestsService } from './hook-tests.service';
 import { CreateHookTestDto } from './dto/create-hook-test.dto';

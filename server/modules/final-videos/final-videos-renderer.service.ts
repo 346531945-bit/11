@@ -7,7 +7,7 @@ import {
   NotFoundException,
   type OnModuleInit,
 } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 import { eq, sql } from 'drizzle-orm';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
@@ -29,7 +29,7 @@ import type {
 import { FinalVideosCrudService } from './final-videos-crud.service';
 import { OperationLogService } from '../operation-logs/operation-log.service';
 import { ConsistencyCheckService } from '../consistency-check/consistency-check.service';
-import { FileService } from '@lark-apaas/fullstack-nestjs-core';
+import { FileService } from '@server/selfhosted/platform.module';
 import { normalizeLocalization } from '@server/common/normalize/jsonb-normalize';
 import { FINAL_VIDEO, SYSTEM } from '@server/common/constants';
 import { TaskSchedulerService } from '@server/common/scheduler/task-scheduler.service';

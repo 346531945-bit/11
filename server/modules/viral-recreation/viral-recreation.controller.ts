@@ -9,7 +9,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { Can, NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { Can, NeedLogin } from '@server/selfhosted/platform.module';
 import { ViralRecreationService } from './viral-recreation.service';
 import { CreateViralRecreationDto } from './dto/create-viral-recreation.dto';
 import { GenerateScriptDto } from './dto/generate-script.dto';

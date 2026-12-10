@@ -5,7 +5,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 import { eq, sql } from 'drizzle-orm';
 import { finalVideos, scripts, products } from '@server/database/schema';
 import { UnifiedAiService } from '../ai-service/unified-ai.service';

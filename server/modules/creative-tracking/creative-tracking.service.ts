@@ -11,9 +11,9 @@ import {
   DRIZZLE_DATABASE,
   type PostgresJsDatabase,
   FileService,
-} from '@lark-apaas/fullstack-nestjs-core';
+} from '@server/selfhosted/platform.module';
 // eslint-disable-next-line import/no-extraneous-dependencies
-import { PermissionService } from '@lark-apaas/nestjs-authzpaas';
+import { PermissionService } from '@server/selfhosted/platform.module';
 import {
   and,
   asc,

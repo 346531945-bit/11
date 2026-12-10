@@ -1,7 +1,7 @@
 import { Controller, Get, Query, Req } from '@nestjs/common';
-import { Can, NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { Can, NeedLogin } from '@server/selfhosted/platform.module';
 // eslint-disable-next-line import/no-extraneous-dependencies
-import { PermissionService } from '@lark-apaas/nestjs-authzpaas';
+import { PermissionService } from '@server/selfhosted/platform.module';
 import { OverviewService } from './overview.service';
 import { TrendsQueryDto } from './dto/overview-query.dto';
 import type {

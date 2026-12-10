@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Patch, Delete, Param, Body, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { NeedLogin, Can } from '@lark-apaas/fullstack-nestjs-core';
+import { NeedLogin, Can } from '@server/selfhosted/platform.module';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto, UpdateCategoryDto, CategoryQueryDto, RecommendCategoryDto } from './dto/categories.dto';
 import type {

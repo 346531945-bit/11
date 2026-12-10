@@ -1,7 +1,7 @@
 import { Injectable, Inject, Logger } from '@nestjs/common';
-import { DRIZZLE_DATABASE, AuthNPaasService, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, AuthNPaasService, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 // eslint-disable-next-line import/no-extraneous-dependencies
-import { PermissionService } from '@lark-apaas/nestjs-authzpaas';
+import { PermissionService } from '@server/selfhosted/platform.module';
 import { operationLogs } from '@server/database/schema';
 import type { OperationLog, OperationLogListQuery, ListResponse, LogStatus } from '@shared/api.interface';
 import { eq, and, gte, lt, ilike, or, desc, sql } from 'drizzle-orm';

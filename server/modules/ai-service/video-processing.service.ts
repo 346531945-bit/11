@@ -1,5 +1,5 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
-import { FileService } from '@lark-apaas/fullstack-nestjs-core';
+import { FileService } from '@server/selfhosted/platform.module';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { mkdirSync, rmSync, existsSync, readFileSync } from 'fs';

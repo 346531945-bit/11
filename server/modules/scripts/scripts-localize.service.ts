@@ -9,9 +9,9 @@ import { SCRIPTS } from '@server/common/constants';
 import {
   DRIZZLE_DATABASE,
   type PostgresJsDatabase,
-} from '@lark-apaas/fullstack-nestjs-core';
+} from '@server/selfhosted/platform.module';
 // eslint-disable-next-line import/no-extraneous-dependencies
-import { PermissionService } from '@lark-apaas/nestjs-authzpaas';
+import { PermissionService } from '@server/selfhosted/platform.module';
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { scripts } from '@server/database/schema';
 import { parseScriptShots } from '@server/common/schemas/jsonb-schemas';

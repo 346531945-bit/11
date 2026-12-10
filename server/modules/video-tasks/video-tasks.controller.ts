@@ -10,7 +10,7 @@ import {
   Res,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { Can, NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { Can, NeedLogin } from '@server/selfhosted/platform.module';
 import type { Request, Response } from 'express';
 import { VideoTasksService } from './video-tasks.service';
 import { VideoTaskSseManager } from './video-task.sse';

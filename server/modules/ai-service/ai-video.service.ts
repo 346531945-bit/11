@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { randomUUID } from 'crypto';
-import { FileService } from '@lark-apaas/fullstack-nestjs-core';
+import { FileService } from '@server/selfhosted/platform.module';
 import type { AiTaskType, AuthType } from '@shared/api.interface';
 import { AiCacheService } from './ai-cache.service';
 import { AiFallbackService } from './ai-fallback.service';

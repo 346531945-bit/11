@@ -1,5 +1,5 @@
 import { Injectable, Logger, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 import { sql, eq, and, type SQL } from 'drizzle-orm';
 import {
   BUILTIN_PROMPT_TEMPLATES,

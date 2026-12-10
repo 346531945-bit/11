@@ -1,5 +1,5 @@
 import { Controller, Get, Query, Req } from '@nestjs/common';
-import { Can, NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { Can, NeedLogin } from '@server/selfhosted/platform.module';
 import type { Request } from 'express';
 import { OperationLogService } from './operation-log.service';
 import type { OperationLog, OperationLogListQuery, ListResponse } from '@shared/api.interface';

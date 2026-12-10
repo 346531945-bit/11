@@ -13,7 +13,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { NeedLogin, Can } from '@lark-apaas/fullstack-nestjs-core';
+import { NeedLogin, Can } from '@server/selfhosted/platform.module';
 import type { Request } from 'express';
 import { CreativeTrackingService } from './creative-tracking.service';
 

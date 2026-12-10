@@ -12,7 +12,7 @@ import {
   HttpStatus,
   BadRequestException,
 } from '@nestjs/common';
-import { NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { NeedLogin } from '@server/selfhosted/platform.module';
 import type { Request } from 'express';
 import { PromptTemplatesService } from './prompt-templates.service';
 import {

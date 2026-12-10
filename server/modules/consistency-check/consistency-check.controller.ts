@@ -9,7 +9,7 @@ import {
   Req,
   BadRequestException,
 } from '@nestjs/common';
-import { Can, NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { Can, NeedLogin } from '@server/selfhosted/platform.module';
 import { ConsistencyCheckService } from './consistency-check.service';
 import { ListConsistencyChecksDto } from './dto/list-consistency-checks.dto';
 import type {

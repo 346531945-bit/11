@@ -6,7 +6,7 @@ import {
 import {
   DRIZZLE_DATABASE,
   type PostgresJsDatabase,
-} from '@lark-apaas/fullstack-nestjs-core';
+} from '@server/selfhosted/platform.module';
 import { eq } from 'drizzle-orm';
 import { scripts, categories } from '@server/database/schema';
 import { UnifiedAiService } from '../ai-service/unified-ai.service';

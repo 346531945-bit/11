@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { Logger } from '@nestjs/common';
-import { configureApp } from '@lark-apaas/fullstack-nestjs-core';
+import { configureApp, resolveClientDirs } from '@server/selfhosted/platform.module';
 import { join } from 'path';
 import { __express as hbsExpressEngine } from 'hbs';
 
@@ -19,7 +19,7 @@ async function bootstrap() {
   const port = Number(process.env.SERVER_PORT || '3000');
 
   // 注册视图引擎, 渲染 client 目录下的 html 文件
-  app.setBaseViewsDir(join(process.cwd(), 'dist/client'));
+  app.setBaseViewsDir(resolveClientDirs().viewsDir);
   app.setViewEngine('html');
   app.engine('html', hbsExpressEngine);
 

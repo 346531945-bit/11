@@ -10,7 +10,7 @@ import {
   DRIZZLE_DATABASE,
   type PostgresJsDatabase,
   FileService,
-} from '@lark-apaas/fullstack-nestjs-core';
+} from '@server/selfhosted/platform.module';
 import { errors } from '@server/database/schema';
 import {
   AI_TASK_CAPABILITY_MAP,

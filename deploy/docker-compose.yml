@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: qemay-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: qemay
+      POSTGRES_USER: qemay
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Shanghai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # 首次初始化自动建表（38 张表）
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qemay -d qemay"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: qemay-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: "3000"
+      DATABASE_URL: postgres://qemay:${DB_PASSWORD}@db:5432/qemay
+      AUTH_SECRET: ${AUTH_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      ADMIN_USER_ID: qemay-owner
+      ADMIN_USER_NAME: 齐美管理员
+      APP_NAME: 淮安齐美AI电商生产线工作台
+      UPLOAD_DIR: /app/uploads
+      TZ: Asia/Shanghai
+    volumes:
+      - uploads:/app/uploads
+    ports:
+      # 只绑本机，公网入口交给 Cloudflare Tunnel
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  pgdata:
+  uploads:

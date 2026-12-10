@@ -6,7 +6,7 @@ import {
   OnApplicationBootstrap,
   OnModuleDestroy,
 } from '@nestjs/common';
-import { PlatformModule } from '@lark-apaas/fullstack-nestjs-core';
+import { PlatformModule } from '@server/selfhosted/platform.module';
 
 import { GlobalExceptionFilter } from './common/filters/exception.filter';
 import { ProductsModule } from './modules/products/products.module';
@@ -39,6 +39,7 @@ import { ViewModule } from './modules/view/view.module';
 import { TaskSchedulerModule } from './common/scheduler/task-scheduler.module';
 import { DbPermissionResolver } from './modules/permission/db-permission-resolver';
 import { CommonModule } from './common/common.module';
+import { SelfHostedAuthModule } from './selfhosted/selfhosted.module';
 
 @Module({
   imports: [
@@ -50,6 +51,8 @@ import { CommonModule } from './common/common.module';
     TaskSchedulerModule,
     // 共享工具模块（媒体转存等）
     CommonModule,
+    // 自托管登录（自有服务器部署时使用）
+    SelfHostedAuthModule,
     // ====== @route-section: business-modules START ======
     ProductsModule,
     CharactersModule,

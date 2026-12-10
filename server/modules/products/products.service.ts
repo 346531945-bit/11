@@ -1,8 +1,8 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, Logger } from '@nestjs/common';
-import { DRIZZLE_DATABASE, FileService, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
-import { CapabilityService } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, FileService, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
+import { CapabilityService } from '@server/selfhosted/platform.module';
 // eslint-disable-next-line import/no-extraneous-dependencies
-import { PermissionService } from '@lark-apaas/nestjs-authzpaas';
+import { PermissionService } from '@server/selfhosted/platform.module';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { and, asc, count, eq, ilike, inArray, or, sql } from 'drizzle-orm';

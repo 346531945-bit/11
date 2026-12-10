@@ -1,5 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 import { desc, sql, and, gte, lt } from 'drizzle-orm';
 import { products, characters, scripts, errors, skills, apiConfigs, videoTasks, finalVideos } from '@server/database/schema';
 import type {

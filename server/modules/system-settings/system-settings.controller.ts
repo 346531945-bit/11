@@ -11,7 +11,7 @@ import {
   Req,
   BadRequestException,
 } from '@nestjs/common';
-import { NeedLogin, Can } from '@lark-apaas/fullstack-nestjs-core';
+import { NeedLogin, Can } from '@server/selfhosted/platform.module';
 import type { Request } from 'express';
 import { SystemSettingsService } from './system-settings.service';
 import { UpdateSystemSettingDto } from './dto/system-settings.dto';

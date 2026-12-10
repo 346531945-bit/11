@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, NotFoundException, BadRequestException, ForbiddenException, OnModuleInit } from '@nestjs/common';
 import { TaskSchedulerService } from '@server/common/scheduler/task-scheduler.service';
 import { FLOW_RUN } from '@server/common/constants';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 import {
   characters,
   finalVideos,

@@ -1,5 +1,5 @@
 import { Module, OnModuleInit, Logger, Inject } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 import { PromptTemplatesController } from './prompt-templates.controller';
 import { PromptTemplatesService } from './prompt-templates.service';
 

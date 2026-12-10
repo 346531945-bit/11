@@ -9,7 +9,7 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import { Can, NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { Can, NeedLogin } from '@server/selfhosted/platform.module';
 import type { Request } from 'express';
 import { ApiConfigsService } from './api-configs.service';
 import { CreateApiConfigDto } from './dto/create-api-config.dto';

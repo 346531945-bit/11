@@ -5,7 +5,7 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 import { eq, count, sql, ilike } from 'drizzle-orm';
 import { buildIlikePattern } from '@server/common/utils/escape-like';
 import { categories, products } from '@server/database/schema';

@@ -7,9 +7,9 @@ import {
   ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 // eslint-disable-next-line import/no-extraneous-dependencies
-import { PermissionService } from '@lark-apaas/nestjs-authzpaas';
+import { PermissionService } from '@server/selfhosted/platform.module';
 import { videoTasks, products, scripts, characters, hookVariants, customModels, costLogs, consistencyChecks, productImageSetItems, finalVideos, viralRecreationTasks } from '@server/database/schema';
 import { eq, and, gte, lt, ilike, or, desc, like, sql, inArray } from 'drizzle-orm';
 import type { PgTable, PgColumn } from 'drizzle-orm/pg-core';

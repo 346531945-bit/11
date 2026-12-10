@@ -3,9 +3,9 @@ import {
   DRIZZLE_DATABASE,
   type PostgresJsDatabase,
   FileService,
-} from '@lark-apaas/fullstack-nestjs-core';
+} from '@server/selfhosted/platform.module';
 // eslint-disable-next-line import/no-extraneous-dependencies
-import { PermissionService } from '@lark-apaas/nestjs-authzpaas';
+import { PermissionService } from '@server/selfhosted/platform.module';
 import { characters, products, scripts, videoTasks, finalVideos, consistencyChecks } from '@server/database/schema';
 import { and, count, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { execFile } from 'child_process';

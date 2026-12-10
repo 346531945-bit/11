@@ -8,8 +8,8 @@ import {
   Param,
   Query,
 } from '@nestjs/common';
-import { AuthorizationSDK, Can, NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
-import type { MemberMutationData } from '@lark-apaas/fullstack-nestjs-core';
+import { AuthorizationSDK, Can, NeedLogin } from '@server/selfhosted/platform.module';
+import type { MemberMutationData } from '@server/selfhosted/platform.module';
 import type {
   CreateRoleRequest,
   UpdateRoleRequest,
@@ -74,7 +74,7 @@ export class RoleManagerController {
     @Query('pageSize') pageSize?: string,
   ) {
     return this.authzSDK.members.list(bizID, {
-      type: type as import('@lark-apaas/fullstack-nestjs-core').MemberType | undefined,
+      type: type as import('@server/selfhosted/platform.module').MemberType | undefined,
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
     });

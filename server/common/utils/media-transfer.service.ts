@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { FileService } from '@lark-apaas/fullstack-nestjs-core';
+import { FileService } from '@server/selfhosted/platform.module';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 

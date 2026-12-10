@@ -8,7 +8,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { Can, NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { Can, NeedLogin } from '@server/selfhosted/platform.module';
 import type { Request } from 'express';
 import { FlowRunsService } from './flow-runs.service';
 import { CreateFlowRunDto } from './dto/create-flow-run.dto';

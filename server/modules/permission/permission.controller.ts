@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Inject, BadRequestException } from '@nestjs/common';
-import { Can, NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { Can, NeedLogin } from '@server/selfhosted/platform.module';
+import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 import { authzPermissions, authzRolePermissions } from '../../database/schema';
 import { and, eq, inArray } from 'drizzle-orm';
 import type {

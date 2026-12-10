@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { PlatformModule } from '@lark-apaas/fullstack-nestjs-core';
+import { PlatformModule } from '@server/selfhosted/platform.module';
 import { HealthController } from './health.controller';
 
 @Module({

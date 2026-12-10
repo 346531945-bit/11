@@ -6,8 +6,8 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 // eslint-disable-next-line import/no-extraneous-dependencies
-import { PermissionService } from '@lark-apaas/nestjs-authzpaas';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { PermissionService } from '@server/selfhosted/platform.module';
+import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 import { videoTasks, costLogs, costBudgets, apiConfigs, scripts, products, hookTests } from '@server/database/schema';
 import { SystemSettingsService } from '../system-settings/system-settings.service';
 import { safeDateIsoOrNull } from '@server/common/utils/date';

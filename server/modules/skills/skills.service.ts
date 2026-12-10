@@ -8,7 +8,7 @@ import {
 import {
   DRIZZLE_DATABASE,
   type PostgresJsDatabase,
-} from '@lark-apaas/fullstack-nestjs-core';
+} from '@server/selfhosted/platform.module';
 import { eq, count, asc, and, inArray } from 'drizzle-orm';
 import { skills, apiConfigs, taskBindings, customModels } from '@server/database/schema';
 import { OperationLogService } from '../operation-logs/operation-log.service';

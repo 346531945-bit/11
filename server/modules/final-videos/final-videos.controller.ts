@@ -10,7 +10,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { Can, NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { Can, NeedLogin } from '@server/selfhosted/platform.module';
 import { FinalVideosCrudService } from './final-videos-crud.service';
 import { FinalVideosRendererService } from './final-videos-renderer.service';
 import { FinalVideosCoverService } from './final-videos-cover.service';
