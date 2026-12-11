@@ -35,7 +35,7 @@ export interface BindingV2Item {
   bindingId: string;
   callPoint: string;
   primaryModel: string;
-  fallbackModels: string[];
+  fallbackModels: Array<{ model: string; priority: number }>;
   params: unknown;
   timeoutS: number | null;
   concurrency: number | null;
@@ -56,6 +56,19 @@ export class ModelConfigV2Service {
   constructor(
     @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
   ) {}
+
+  /** 库里存的是 [{model,priority}]，也兼容纯字符串数组 */
+  private normalizeFallbacks(raw: unknown): Array<{ model: string; priority: number }> {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map((item, idx) => {
+        if (typeof item === 'string') return { model: item, priority: idx + 1 };
+        const obj = item as { model?: string; priority?: number };
+        if (!obj?.model) return null;
+        return { model: obj.model, priority: obj.priority ?? idx + 1 };
+      })
+      .filter((x): x is { model: string; priority: number } => x !== null);
+  }
 
   async listProviders(): Promise<ProviderV2Item[]> {
     const rows = await this.db.select().from(providerConfig).orderBy(asc(providerConfig.priority));
@@ -113,7 +126,7 @@ export class ModelConfigV2Service {
       bindingId: r.bindingId,
       callPoint: r.callPoint,
       primaryModel: r.primaryModel,
-      fallbackModels: Array.isArray(r.fallbackModels) ? (r.fallbackModels as string[]) : [],
+      fallbackModels: this.normalizeFallbacks(r.fallbackModels),
       params: r.params,
       timeoutS: r.timeoutS ?? null,
       concurrency: r.concurrency ?? null,
@@ -128,7 +141,7 @@ export class ModelConfigV2Service {
     callPoint: string,
     patch: Partial<{
       primaryModel: string;
-      fallbackModels: string[];
+      fallbackModels: Array<{ model: string; priority: number }>;
       params: Record<string, unknown>;
       timeoutS: number;
       concurrency: number;
@@ -149,7 +162,7 @@ export class ModelConfigV2Service {
     }
     if (patch.fallbackModels !== undefined) {
       if (!Array.isArray(patch.fallbackModels)) throw new BadRequestException('备选模型必须是数组');
-      update.fallbackModels = patch.fallbackModels.filter((m) => typeof m === 'string' && m.trim());
+      update.fallbackModels = this.normalizeFallbacks(patch.fallbackModels);
     }
     if (patch.params !== undefined) update.params = patch.params;
     if (patch.timeoutS !== undefined) update.timeoutS = Number(patch.timeoutS);
