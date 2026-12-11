@@ -62,6 +62,7 @@ const navItems: NavEntry[] = [
       { path: 'accounts', label: '账号与权限', subject: 'Permission', action: 'manage' },
       { path: 'roles', label: '角色管理', subject: 'Permission', action: 'manage' },
       { path: 'model-config', label: '模型配置', subject: 'ApiConfig' },
+      { path: 'model-bindings', label: '模型绑定', subject: 'ApiConfig' },
       { path: 'api', label: 'API授权', subject: 'ApiConfig' },
       { path: 'logs', label: '操作日志', subject: 'OperationLog' },
       { path: 'settings', label: '计费设置', subject: 'ApiConfig' },

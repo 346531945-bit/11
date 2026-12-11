@@ -21,6 +21,7 @@ import CreativeTrackingPage from './pages/creative-tracking';
 import RolesPage from './pages/roles';
 import TaskManagementPage from './pages/task-management';
 import ModelConfigPage from './pages/model-config';
+import ModelBindingsPage from './pages/model-bindings';
 import PromptTemplatesPage from './pages/prompt-templates';
 import SettingsPage from './pages/settings';
 import ProductImageSetsPage from './pages/product-image-sets';
@@ -42,6 +43,7 @@ const pagePermissions: Record<string, { action: string; subject: string }> = {
   skills: { action: 'read', subject: 'Skill' },
   api: { action: 'read', subject: 'ApiConfig' },
   'model-config': { action: 'read', subject: 'ApiConfig' },
+  'model-bindings': { action: 'read', subject: 'ApiConfig' },
   'prompt-templates': { action: 'read', subject: 'ApiConfig' },
   settings: { action: 'read', subject: 'ApiConfig' },
   'product-image-sets': { action: 'read', subject: 'Product' },
@@ -82,6 +84,7 @@ const RoutesComponent = () => {
         <Route path="creative-tracking" element={<ProtectedPage page="creative-tracking" element={<CreativeTrackingPage />} />} />
         <Route path="roles" element={<ProtectedPage page="roles" element={<RolesPage />} />} />
         <Route path="model-config" element={<ProtectedPage page="model-config" element={<ModelConfigPage />} />} />
+        <Route path="model-bindings" element={<ProtectedPage page="model-bindings" element={<ModelBindingsPage />} />} />
         <Route path="prompt-templates" element={<ProtectedPage page="prompt-templates" element={<PromptTemplatesPage />} />} />
         <Route path="settings" element={<ProtectedPage page="settings" element={<SettingsPage />} />} />
         <Route path="product-image-sets" element={<ProtectedPage page="product-image-sets" element={<ProductImageSetsPage />} />} />
