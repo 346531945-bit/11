@@ -14,3 +14,12 @@
 .animate-indeterminate {
   animation: indeterminate-progress 1.5s ease-in-out infinite;
 }
+
+
+/* 自托管部署：隐藏平台注入的“妙搭生成/豆包工作 AI 生成”水印 */
+[data-custom-element="miaoda-watermark"],
+[data-custom-element="miaoda-watermark-mobile"],
+[data-custom-element="doubao-watermark"],
+[data-custom-element="doubao-watermark-mobile"] {
+  display: none !important;
+}
