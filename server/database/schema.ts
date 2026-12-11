@@ -27,19 +27,20 @@ export const customTimestamptz = customType<{
   },
 });
 
+// 自托管环境库中 _created_by / operator 等列均为 text，不存在 user_profile 组合类型。
+// 原实现写入 ROW(x)::user_profile 会让每次操作日志插入失败，这里改为纯文本直写。
 export const userProfile = customType<{
   data: string;
   driverData: string;
 }>({
   dataType() {
-    return 'user_profile';
+    return 'text';
   },
   toDriver(value: string) {
-    return sql`ROW(${value})::user_profile`;
+    return value;
   },
   fromDriver(value: string) {
-    const [userId] = value.slice(1, -1).split(',');
-    return userId.trim();
+    return value;
   },
 });
 
@@ -73,14 +74,14 @@ export const userProfileArray = customType<{
   driverData: string;
 }>({
   dataType() {
-    return 'user_profile[]';
+    return 'text[]';
   },
   toDriver(value: string[]) {
     if (!value || value.length === 0) {
-      return sql`'{}'::user_profile[]`;
+      return sql`'{}'::text[]`;
     }
-    const elements = value.map(id => `ROW(${escapeLiteral(id)})::user_profile`).join(',');
-    return sql.raw(`ARRAY[${elements}]::user_profile[]`);
+    const elements = value.map(id => `${escapeLiteral(id)}`).join(',');
+    return sql.raw(`ARRAY[${elements}]::text[]`);
   },
   fromDriver(value: string): string[] {
     if (!value || value === '{}') return [];

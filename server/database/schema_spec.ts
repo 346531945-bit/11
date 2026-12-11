@@ -185,6 +185,11 @@ export const provider_config = appSchema.table("provider_config", {
   capabilities: jsonb("capabilities"),
   status: varchar("status", { length: 32 }).notNull(),
   lastOkAt: timestamp("last_ok_at", { withTimezone: true }),
+  // 2026-12-11 补：迁移时从旧库 api_configs 补回，缺这几列无法真正发起调用
+  baseUrl: varchar("base_url", { length: 255 }),
+  authType: varchar("auth_type", { length: 32 }),
+  endpoints: jsonb("endpoints"),
+  priority: integer("priority"),
 });
 
 export const provider_model = appSchema.table("provider_model", {
