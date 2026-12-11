@@ -39,6 +39,11 @@ const CAP_LABELS: Record<string, string> = {
   tts: '语音合成',
   asr: '语音转写',
   embedding: '向量',
+  video_understanding: '视频理解',
+  agent: 'Agent 调用',
+  image_editing: '图片编辑',
+  audio: '音频',
+  rerank: '重排',
 };
 
 const STATUS_TAG: Record<string, 'green' | 'yellow' | 'gray'> = {

@@ -165,8 +165,13 @@ export class ModelConfigV2Service {
       update.fallbackModels = this.normalizeFallbacks(patch.fallbackModels);
     }
     if (patch.params !== undefined) update.params = patch.params;
-    if (patch.timeoutS !== undefined) update.timeoutS = Number(patch.timeoutS);
-    if (patch.concurrency !== undefined) update.concurrency = Number(patch.concurrency);
+    if (patch.timeoutS !== undefined) {
+      update.timeoutS = patch.timeoutS === null || (patch.timeoutS as unknown) === '' ? null : Number(patch.timeoutS);
+    }
+    if (patch.concurrency !== undefined) {
+      update.concurrency =
+        patch.concurrency === null || (patch.concurrency as unknown) === '' ? null : Number(patch.concurrency);
+    }
     if (patch.enabled !== undefined) update.enabled = Boolean(patch.enabled);
 
     await this.db.update(modelBinding).set(update).where(eq(modelBinding.callPoint, callPoint));
