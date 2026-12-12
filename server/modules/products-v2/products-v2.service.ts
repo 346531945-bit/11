@@ -183,6 +183,108 @@ export class ProductsV2Service {
     return this.detail(sku);
   }
 
+  /** B-002 新建产品 */
+  async create(body: Record<string, unknown>) {
+    const sku = String(body?.sku ?? '').trim();
+    if (!sku) throw new BadRequestException('货号不能为空');
+    const [exist] = await this.db
+      .select({ sku: product.sku })
+      .from(product)
+      .where(eq(product.sku, sku))
+      .limit(1);
+    if (exist) throw new BadRequestException(`货号已存在：${sku}`);
+    const str = (k: string) => (body?.[k] === undefined || body?.[k] === null ? '' : String(body[k]).trim());
+    await this.db.insert(product).values({
+      sku,
+      productName: str('productName') || sku,
+      categoryCode: str('categoryCode') || '未分类',
+      description: str('description'),
+      audience: str('audience'),
+      painPoint: str('painPoint'),
+      sp1Core: str('sp1Core'),
+      sp2Function: str('sp2Function'),
+      sp3Compare: str('sp3Compare'),
+      sp4Detail: str('sp4Detail'),
+      sp5Scene: str('sp5Scene'),
+      forbidden: str('forbidden'),
+      material: str('material') || null,
+      videoScore: 0,
+      visualScore: 0,
+      imageCount: 0,
+      status: str('status') || 'draft',
+      createdAt: new Date(),
+      isDeleted: false,
+    });
+    return this.detail(sku);
+  }
+
+  /** B-005 软删除产品（连带图片） */
+  async softDelete(sku: string) {
+    const [row] = await this.db
+      .select({ sku: product.sku })
+      .from(product)
+      .where(and(eq(product.sku, sku), eq(product.isDeleted, false)))
+      .limit(1);
+    if (!row) throw new NotFoundException(`产品不存在：${sku}`);
+    await this.db.update(product).set({ isDeleted: true }).where(eq(product.sku, sku));
+    await this.db.update(productImage).set({ isDeleted: true }).where(eq(productImage.sku, sku));
+    return { sku, deleted: true };
+  }
+
+  /** B-006 导入校验：只校验不落库 */
+  async validateImport(rows: Array<Record<string, unknown>>) {
+    if (!Array.isArray(rows) || rows.length === 0) throw new BadRequestException('没有可校验的行');
+    const errors: Array<{ row: number; sku: string; message: string }> = [];
+    const seen = new Set<string>();
+    const items: Array<{ row: number; sku: string; action: string; imageCount: number }> = [];
+    for (let i = 0; i < rows.length; i += 1) {
+      const r = rows[i];
+      const sku = String(r?.sku ?? r?.['货号'] ?? '').trim();
+      if (!sku) {
+        errors.push({ row: i + 1, sku: '', message: '缺少货号' });
+        continue;
+      }
+      if (seen.has(sku)) {
+        errors.push({ row: i + 1, sku, message: '同一文件内货号重复' });
+        continue;
+      }
+      seen.add(sku);
+      const [exist] = await this.db
+        .select({ sku: product.sku })
+        .from(product)
+        .where(eq(product.sku, sku))
+        .limit(1);
+      const rawImages = String(r?.images ?? r?.['图片'] ?? '');
+      const imageCount = rawImages
+        ? rawImages.split(/[\n,;，；|]+/).filter((u) => u.trim().length > 0).length
+        : 0;
+      items.push({ row: i + 1, sku, action: exist ? 'update' : 'create', imageCount });
+    }
+    return {
+      total: rows.length,
+      toCreate: items.filter((i) => i.action === 'create').length,
+      toUpdate: items.filter((i) => i.action === 'update').length,
+      failed: errors.length,
+      errors: errors.slice(0, 50),
+      items: items.slice(0, 200),
+    };
+  }
+
+  /** B-009 图片整单排序 */
+  async reorderImages(sku: string, imageIds: string[]) {
+    if (!Array.isArray(imageIds) || imageIds.length === 0) throw new BadRequestException('imageIds 不能为空');
+    const own = await this.db
+      .select({ id: productImage.imageId })
+      .from(productImage)
+      .where(and(eq(productImage.sku, sku), eq(productImage.isDeleted, false)));
+    const allowed = new Set(own.map((o) => o.id));
+    for (const [idx, id] of imageIds.entries()) {
+      if (!allowed.has(id)) throw new BadRequestException(`图片不属于该货号：${id}`);
+      await this.db.update(productImage).set({ seq: idx + 1 }).where(eq(productImage.imageId, id));
+    }
+    return this.listImages(sku);
+  }
+
   /** 批量导入（按 sku upsert；images 字段用逗号/换行分隔的图片地址） */
   async bulkImport(rows: Array<Record<string, unknown>>) {
     if (!Array.isArray(rows) || rows.length === 0) throw new BadRequestException('没有可导入的行');
@@ -371,6 +473,19 @@ export class ProductsV2Service {
     await this.db.update(productImage).set({ isDeleted: true, isMain: false }).where(eq(productImage.imageId, imageId));
     await this.syncImageCount(sku);
     return this.listImages(sku);
+  }
+
+  /** B-010 按图片 ID 删除 */
+  async deleteImageById(imageId: string) {
+    const [row] = await this.db
+      .select()
+      .from(productImage)
+      .where(and(eq(productImage.imageId, imageId), eq(productImage.isDeleted, false)))
+      .limit(1);
+    if (!row) throw new NotFoundException(`图片不存在：${imageId}`);
+    await this.db.update(productImage).set({ isDeleted: true, isMain: false }).where(eq(productImage.imageId, imageId));
+    await this.syncImageCount(row.sku);
+    return this.listImages(row.sku);
   }
 
   private async syncImageCount(sku: string) {

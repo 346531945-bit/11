@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { NeedLogin } from '@server/selfhosted/platform.module';
 import { ProductsV2Service } from './products-v2.service';
 
@@ -33,16 +33,52 @@ export class ProductsV2Controller {
   }
 
 
+  /** B-002 新建产品 */
+  @NeedLogin()
+  @Post()
+  create(@Body() body: Record<string, unknown>) {
+    return this.service.create(body as never);
+  }
+
+  /** B-006 导入校验（不落库） */
+  @NeedLogin()
+  @Post('import/validate')
+  validateImport(@Body() body: { rows?: Array<Record<string, unknown>> }) {
+    return this.service.validateImport(body?.rows ?? []);
+  }
+
+  /** B-007 批量导入 */
   @NeedLogin()
   @Post('import')
   bulkImport(@Body() body: { rows?: Array<Record<string, unknown>> }) {
     return this.service.bulkImport(body?.rows ?? []);
   }
 
+  /** B-004 更新产品（契约用 PUT，与 PATCH 等价） */
+  @NeedLogin()
+  @Put(':sku')
+  replace(@Param('sku') sku: string, @Body() body: Record<string, unknown>) {
+    return this.service.update(sku, body as never);
+  }
+
+  /** B-005 软删除产品 */
+  @NeedLogin()
+  @Delete(':sku')
+  remove(@Param('sku') sku: string) {
+    return this.service.softDelete(sku);
+  }
+
   @NeedLogin()
   @Patch(':sku')
   update(@Param('sku') sku: string, @Body() body: Record<string, unknown>) {
     return this.service.update(sku, body as never);
+  }
+
+  /** B-010 按图片 ID 删除（不需要货号） */
+  @NeedLogin()
+  @Delete('images/:imageId')
+  deleteImageById(@Param('imageId') imageId: string) {
+    return this.service.deleteImageById(imageId);
   }
 
   @NeedLogin()
@@ -55,6 +91,13 @@ export class ProductsV2Controller {
   @Post(':sku/images')
   addImage(@Param('sku') sku: string, @Body() body: { fileUrl?: string }) {
     return this.service.addImage(sku, String(body?.fileUrl ?? ''));
+  }
+
+  /** B-009 整单排序：body = { imageIds: [...] } */
+  @NeedLogin()
+  @Put(':sku/images/order')
+  reorder(@Param('sku') sku: string, @Body() body: { imageIds?: string[] }) {
+    return this.service.reorderImages(sku, body?.imageIds ?? []);
   }
 
   @NeedLogin()
