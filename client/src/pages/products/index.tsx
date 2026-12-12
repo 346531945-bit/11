@@ -1491,6 +1491,13 @@ function ProductsPage() {
             >
               打开详情
             </Button>
+            <Button
+              size="sm"
+              className="h-8 text-xs"
+              onClick={() => navigate('/products/import')}
+            >
+              批量导入
+            </Button>
           </div>
         }
       />

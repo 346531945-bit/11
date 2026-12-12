@@ -34,6 +34,12 @@ export class ProductsV2Controller {
 
 
   @NeedLogin()
+  @Post('import')
+  bulkImport(@Body() body: { rows?: Array<Record<string, unknown>> }) {
+    return this.service.bulkImport(body?.rows ?? []);
+  }
+
+  @NeedLogin()
   @Patch(':sku')
   update(@Param('sku') sku: string, @Body() body: Record<string, unknown>) {
     return this.service.update(sku, body as never);

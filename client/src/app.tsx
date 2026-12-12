@@ -6,6 +6,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import OverviewPage from './pages/overview';
 import ProductsPage from './pages/products';
 import ProductDetailPage from './pages/product-detail';
+import ProductImportPage from './pages/product-import';
 import CharactersPage from './pages/characters';
 import ScriptsPage from './pages/scripts';
 import ErrorsPage from './pages/errors';
@@ -32,6 +33,7 @@ const pagePermissions: Record<string, { action: string; subject: string }> = {
   overview: { action: 'read', subject: 'Overview' },
   products: { action: 'read', subject: 'Product' },
   'product-detail': { action: 'read', subject: 'Product' },
+  'product-import': { action: 'read', subject: 'Product' },
   characters: { action: 'read', subject: 'Character' },
   scripts: { action: 'read', subject: 'Script' },
   errors: { action: 'read', subject: 'Error' },
@@ -71,6 +73,7 @@ const RoutesComponent = () => {
         <Route path="overview" element={<ProtectedPage page="overview" element={<OverviewPage />} />} />
         <Route path="products" element={<ProtectedPage page="products" element={<ProductsPage />} />} />
 
+        <Route path="products/import" element={<ProtectedPage page="product-import" element={<ProductImportPage />} />} />
         <Route path="products/:sku" element={<ProtectedPage page="product-detail" element={<ProductDetailPage />} />} />
         <Route path="characters" element={<ProtectedPage page="characters" element={<CharactersPage />} />} />
         <Route path="scripts" element={<ProtectedPage page="scripts" element={<ScriptsPage />} />} />

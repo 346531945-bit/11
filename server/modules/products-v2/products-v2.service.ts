@@ -183,6 +183,120 @@ export class ProductsV2Service {
     return this.detail(sku);
   }
 
+  /** 批量导入（按 sku upsert；images 字段用逗号/换行分隔的图片地址） */
+  async bulkImport(rows: Array<Record<string, unknown>>) {
+    if (!Array.isArray(rows) || rows.length === 0) throw new BadRequestException('没有可导入的行');
+    if (rows.length > 500) throw new BadRequestException('单次最多导入 500 行');
+    let created = 0;
+    let updated = 0;
+    const errors: Array<{ row: number; sku: string; message: string }> = [];
+
+    const pick = (r: Record<string, unknown>, keys: string[]): string => {
+      for (const k of keys) {
+        const v = r[k];
+        if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+      }
+      return '';
+    };
+
+    for (let i = 0; i < rows.length; i += 1) {
+      const r = rows[i];
+      const sku = pick(r, ['sku', '货号', 'SKU']);
+      if (!sku) {
+        errors.push({ row: i + 1, sku: '', message: '缺少货号' });
+        continue;
+      }
+      try {
+        const values = {
+          productName: pick(r, ['productName', '产品名称', '名称']),
+          categoryCode: pick(r, ['categoryCode', '类目', '类目编码']),
+          description: pick(r, ['description', '产品描述', '描述']),
+          audience: pick(r, ['audience', '人群']),
+          painPoint: pick(r, ['painPoint', '痛点']),
+          sp1Core: pick(r, ['sp1Core', 'S1', '核心卖点']),
+          sp2Function: pick(r, ['sp2Function', 'S2', '功能卖点']),
+          sp3Compare: pick(r, ['sp3Compare', 'S3', '对比卖点']),
+          sp4Detail: pick(r, ['sp4Detail', 'S4', '细节卖点']),
+          sp5Scene: pick(r, ['sp5Scene', 'S5', '场景卖点']),
+          forbidden: pick(r, ['forbidden', '禁用词']),
+          material: pick(r, ['material', '材质']),
+        };
+        const [exist] = await this.db
+          .select({ sku: product.sku })
+          .from(product)
+          .where(eq(product.sku, sku))
+          .limit(1);
+
+        if (exist) {
+          const update: Record<string, unknown> = {};
+          for (const [k, v] of Object.entries(values)) if (v !== '') update[k] = v;
+          if (Object.keys(update).length > 0) {
+            await this.db.update(product).set(update).where(eq(product.sku, sku));
+          }
+          updated += 1;
+        } else {
+          await this.db.insert(product).values({
+            sku,
+            productName: values.productName || sku,
+            categoryCode: values.categoryCode || '未分类',
+            description: values.description,
+            audience: values.audience,
+            painPoint: values.painPoint,
+            sp1Core: values.sp1Core,
+            sp2Function: values.sp2Function,
+            sp3Compare: values.sp3Compare,
+            sp4Detail: values.sp4Detail,
+            sp5Scene: values.sp5Scene,
+            forbidden: values.forbidden,
+            material: values.material || null,
+            videoScore: 0,
+            visualScore: 0,
+            imageCount: 0,
+            status: 'draft',
+            createdAt: new Date(),
+            isDeleted: false,
+          });
+          created += 1;
+        }
+
+        const rawImages = pick(r, ['images', '图片', '产品图']);
+        if (rawImages) {
+          const urls = rawImages
+            .split(/[\n,;，；|]+/)
+            .map((u) => u.trim())
+            .filter((u) => u.length > 0);
+          const [{ maxSeq }] = await this.db
+            .select({ maxSeq: sql<number>`coalesce(max(${productImage.seq}),0)::int` })
+            .from(productImage)
+            .where(eq(productImage.sku, sku));
+          let seq = Number(maxSeq);
+          const has = await this.db
+            .select({ n: count() })
+            .from(productImage)
+            .where(and(eq(productImage.sku, sku), eq(productImage.isDeleted, false)));
+          let hasMain = Number(has[0]?.n ?? 0) > 0;
+          for (const url of urls) {
+            seq += 1;
+            await this.db.insert(productImage).values({
+              imageId: randomUUID(),
+              sku,
+              seq,
+              fileUrl: url,
+              isMain: !hasMain,
+              createdAt: new Date(),
+              isDeleted: false,
+            });
+            hasMain = true;
+          }
+          await this.syncImageCount(sku);
+        }
+      } catch (err) {
+        errors.push({ row: i + 1, sku, message: err instanceof Error ? err.message : String(err) });
+      }
+    }
+    return { created, updated, failed: errors.length, errors: errors.slice(0, 50) };
+  }
+
   /** 产品图列表 */
   async listImages(sku: string) {
     const rows = await this.db

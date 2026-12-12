@@ -85,3 +85,16 @@ export async function deleteProductImage(sku: string, imageId: string): Promise<
   );
   return res.data;
 }
+export interface ImportResult {
+  created: number;
+  updated: number;
+  failed: number;
+  errors: Array<{ row: number; sku: string; message: string }>;
+}
+
+export async function importProductsV2(
+  rows: Array<Record<string, string>>,
+): Promise<ImportResult> {
+  const res = await axiosForBackend.post('/api/v2/products/import', { rows });
+  return res.data;
+}
