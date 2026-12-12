@@ -17,6 +17,8 @@ export interface ProductV2Item {
   videoScore: number;
   visualScore: number;
   costPrice: number | null;
+  salePrice: number | null;
+  grossMargin: number | null;
   imageCount: number | null;
   status: string;
   createdAt: string;
@@ -44,6 +46,8 @@ export class ProductsV2Service {
       videoScore: row.videoScore,
       visualScore: row.visualScore,
       costPrice: row.costPrice ? Number(row.costPrice) : null,
+      salePrice: row.salePrice ? Number(row.salePrice) : null,
+      grossMargin: row.grossMargin ? Number(row.grossMargin) : null,
       imageCount: row.imageCount,
       status: row.status,
       createdAt: row.createdAt.toISOString(),
