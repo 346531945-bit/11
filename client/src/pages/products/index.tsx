@@ -20,6 +20,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { QueryErrorState } from '@client/src/components/QueryErrorState';
 import {
@@ -531,6 +532,8 @@ function getProductThumbnail(product: Product): string {
 
 function ProductsPage() {
   // 搜索与筛选
+  const navigate = useNavigate();
+  const [jumpSku, setJumpSku] = useState<string>('');
   const [keywordInput, setKeywordInput] = useState<string>('');
   const [keyword, setKeyword] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('');
@@ -1470,6 +1473,26 @@ function ProductsPage() {
       <PageHeader
         title="产品库"
         description="管理所有带货产品信息"
+        action={
+          <div className="flex items-center gap-2">
+            <Input
+              value={jumpSku}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setJumpSku(e.target.value)}
+              onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+                if (e.key === 'Enter' && jumpSku.trim()) navigate(`/products/${jumpSku.trim()}`);
+              }}
+              placeholder="输入货号打开详情"
+              className="h-8 w-44 text-xs"
+            />
+            <Button
+              variant="outline"
+              className="h-8 text-xs"
+              onClick={() => jumpSku.trim() && navigate(`/products/${jumpSku.trim()}`)}
+            >
+              打开详情
+            </Button>
+          </div>
+        }
       />
 
       {/* 二级页签 */}
