@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
-import { and, asc, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { product, product_image as productImage, category } from '@server/database/schema_spec';
 
@@ -28,6 +28,8 @@ export interface ProductV2Item {
   hookType: string | null;
   costPrice: number | null;
   imageCount: number | null;
+  /** 列表专用：主图地址（优先 is_main，其次 seq 最小） */
+  mainImageUrl?: string | null;
   createdAt: string;
 }
 
@@ -118,7 +120,28 @@ export class ProductsV2Service {
       .from(product)
       .where(where);
 
-    return { items: rows.map((r) => this.map(r)), total: Number(total), page, pageSize };
+    // 列表带主图（列表页/选择器缩略图用）：优先 is_main，其次 seq 最小
+    const skus = rows.map((r) => r.sku);
+    const mainMap = new Map<string, string>();
+    if (skus.length > 0) {
+      const imgs = await this.db
+        .select({
+          sku: productImage.sku,
+          url: productImage.fileUrl,
+          isMain: productImage.isMain,
+          seq: productImage.seq,
+        })
+        .from(productImage)
+        .where(and(inArray(productImage.sku, skus), eq(productImage.isDeleted, false)))
+        .orderBy(asc(productImage.seq));
+      const mainFirst = [...imgs].sort((a, b) => Number(b.isMain) - Number(a.isMain) || a.seq - b.seq);
+      for (const img of mainFirst) {
+        if (!mainMap.has(img.sku)) mainMap.set(img.sku, img.url);
+      }
+    }
+
+    const items = rows.map((r) => ({ ...this.map(r), mainImageUrl: mainMap.get(r.sku) ?? null }));
+    return { items, total: Number(total), page, pageSize };
   }
 
   async detail(
@@ -492,8 +515,15 @@ export class ProductsV2Service {
     }));
   }
 
-  /** 追加一张产品图（按 URL，可带用途标签 / 二级标签） */
-  async addImage(sku: string, fileUrl: string, usageTag?: string | null, subTag?: string | null) {
+  /** 追加一张产品图（按 URL，可带用途标签 / 二级标签 / 主图标记 / 排序号） */
+  async addImage(
+    sku: string,
+    fileUrl: string,
+    usageTag?: string | null,
+    subTag?: string | null,
+    isMain?: boolean,
+    seq?: number,
+  ) {
     if (!fileUrl || !fileUrl.trim()) throw new BadRequestException('图片地址不能为空');
     const [{ maxSeq }] = await this.db
       .select({ maxSeq: sql<number>`coalesce(max(${productImage.seq}),0)::int` })
@@ -504,14 +534,24 @@ export class ProductsV2Service {
       .from(productImage)
       .where(and(eq(productImage.sku, sku), eq(productImage.isMain, true), eq(productImage.isDeleted, false)));
     const imageId = randomUUID();
+    const wantMain = isMain === undefined ? Number(hasMain[0]?.n ?? 0) === 0 : Boolean(isMain);
+    if (wantMain) {
+      await this.db
+        .update(productImage)
+        .set({ isMain: false })
+        .where(and(eq(productImage.sku, sku), eq(productImage.isDeleted, false)));
+    }
+    const seqValue = seq !== undefined && Number.isFinite(Number(seq)) && Number(seq) > 0
+      ? Math.round(Number(seq))
+      : Number(maxSeq) + 1;
     await this.db.insert(productImage).values({
       imageId,
       sku,
-      seq: Number(maxSeq) + 1,
+      seq: seqValue,
       fileUrl: fileUrl.trim(),
       usageTag: usageTag ? String(usageTag).trim() || null : null,
       subTag: subTag ? String(subTag).trim() || null : null,
-      isMain: Number(hasMain[0]?.n ?? 0) === 0,
+      isMain: wantMain,
       createdAt: new Date(),
       isDeleted: false,
     });
@@ -582,11 +622,98 @@ export class ProductsV2Service {
     await this.db.update(product).set({ imageCount: Number(n) }).where(eq(product.sku, sku));
   }
 
-  async categories(): Promise<Array<{ code: string; name: string; productCount: number }>> {
-    const cats = await this.db
-      .select({ code: category.categoryCode, name: category.categoryName })
+  /** 类目管理：新增（app.category，1 套类目，v2 产品筛选与类目管理同源） */
+  async createCategory(body: Record<string, unknown>) {
+    const categoryCode = String(body?.categoryCode ?? '').trim();
+    const categoryName = String(body?.categoryName ?? '').trim();
+    if (!categoryCode) throw new BadRequestException('类目编码不能为空');
+    if (!categoryName) throw new BadRequestException('类目名称不能为空');
+    const [exist] = await this.db
+      .select({ code: category.categoryCode })
       .from(category)
-      .where(eq(category.isDeleted, false));
+      .where(eq(category.categoryCode, categoryCode))
+      .limit(1);
+    if (exist) throw new BadRequestException(`类目编码已存在：${categoryCode}`);
+    await this.db.insert(category).values({
+      categoryCode,
+      categoryName,
+      status: '启用',
+      isDeleted: false,
+    });
+    return { categoryCode, categoryName, status: '启用' };
+  }
+
+  /** 类目管理：改名 / 启停（status=启用|停用） */
+  async updateCategory(code: string, body: Record<string, unknown>) {
+    const [row] = await this.db
+      .select({ code: category.categoryCode, name: category.categoryName, status: category.status })
+      .from(category)
+      .where(and(eq(category.categoryCode, code), eq(category.isDeleted, false)))
+      .limit(1);
+    if (!row) throw new NotFoundException(`类目不存在：${code}`);
+    const patch: { categoryName?: string; status?: string } = {};
+    if (body?.categoryName !== undefined) {
+      const name = String(body.categoryName).trim();
+      if (!name) throw new BadRequestException('类目名称不能为空');
+      patch.categoryName = name;
+    }
+    if (body?.status !== undefined) {
+      const status = String(body.status).trim();
+      if (status !== '启用' && status !== '停用') throw new BadRequestException('状态只能是 启用 / 停用');
+      patch.status = status;
+    }
+    if (Object.keys(patch).length === 0) throw new BadRequestException('没有可更新的字段');
+    await this.db.update(category).set(patch).where(eq(category.categoryCode, code));
+    return { categoryCode: code, ...patch };
+  }
+
+  /** 类目管理：软删（仍有产品引用时拒绝，避免产品挂在空类目上） */
+  async deleteCategory(code: string) {
+    const [row] = await this.db
+      .select({ code: category.categoryCode })
+      .from(category)
+      .where(and(eq(category.categoryCode, code), eq(category.isDeleted, false)))
+      .limit(1);
+    if (!row) throw new NotFoundException(`类目不存在：${code}`);
+    const [used] = await this.db
+      .select({ n: count() })
+      .from(product)
+      .where(and(eq(product.categoryCode, code), eq(product.isDeleted, false)));
+    if (Number(used?.n ?? 0) > 0) {
+      throw new BadRequestException(`该类目下还有 ${Number(used.n)} 个产品，不能删除；请先批量改类目`);
+    }
+    await this.db.update(category).set({ isDeleted: true }).where(eq(category.categoryCode, code));
+    return { categoryCode: code, deleted: true };
+  }
+
+  /** 批量改类目：body = { skus: [...], categoryCode } */
+  async bulkCategory(skusRaw: unknown, categoryCodeRaw: unknown) {
+    const skus = Array.isArray(skusRaw) ? skusRaw.map((x) => String(x).trim()).filter((x) => x.length > 0) : [];
+    if (skus.length === 0) throw new BadRequestException('skus 不能为空');
+    const categoryCode = String(categoryCodeRaw ?? '').trim();
+    if (!categoryCode) throw new BadRequestException('categoryCode 不能为空');
+    const [cat] = await this.db
+      .select({ code: category.categoryCode })
+      .from(category)
+      .where(and(eq(category.categoryCode, categoryCode), eq(category.isDeleted, false)))
+      .limit(1);
+    if (!cat) throw new BadRequestException(`类目不存在或已停用：${categoryCode}`);
+
+    const rows = await this.db
+      .update(product)
+      .set({ categoryCode })
+      .where(and(inArray(product.sku, skus), eq(product.isDeleted, false)))
+      .returning({ sku: product.sku });
+    return { updated: rows.length, skus: rows.map((r) => r.sku), categoryCode };
+  }
+
+  async categories(includeDisabled = false): Promise<Array<{ code: string; name: string; status: string; productCount: number }>> {
+    const conds = [eq(category.isDeleted, false)];
+    if (!includeDisabled) conds.push(eq(category.status, '启用'));
+    const cats = await this.db
+      .select({ code: category.categoryCode, name: category.categoryName, status: category.status })
+      .from(category)
+      .where(and(...conds));
 
     const counts = await this.db
       .select({ code: product.categoryCode, total: count() })
@@ -596,7 +723,7 @@ export class ProductsV2Service {
 
     const map = new Map(counts.map((c) => [c.code, Number(c.total)]));
     return cats
-      .map((c) => ({ code: c.code, name: c.name, productCount: map.get(c.code) ?? 0 }))
+      .map((c) => ({ code: c.code, name: c.name, status: c.status, productCount: map.get(c.code) ?? 0 }))
       .sort((a, b) => b.productCount - a.productCount);
   }
 }

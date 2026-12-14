@@ -29,7 +29,7 @@ import {
   batchLocalizeVietnamese,
   fissionScript,
 } from '@client/src/api/scripts';
-import { getProducts } from '@client/src/api/products';
+import { listProductsForPicker } from '@client/src/api/products-v2';
 import { usePolling } from '@client/src/hooks/usePolling';
 import { getCharacters } from '@client/src/api/characters';
 import { getAllCategories } from '@client/src/api/categories';
@@ -162,7 +162,7 @@ const ScriptsPage: React.FC = () => {
   // === useQuery 数据 ===
   const { data: productsData } = useQuery({
     queryKey: ['products', 'all'],
-    queryFn: () => getProducts({ page: 1, pageSize: 500 }),
+    queryFn: () => listProductsForPicker({ page: 1, pageSize: 500 }),
     staleTime: 5 * 60 * 1000,
   });
   const products: Product[] = productsData?.items || [];

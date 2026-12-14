@@ -16,11 +16,13 @@ BEGIN;
 
 DO $$
 BEGIN
+  -- 旧约束在 PostgreSQL 里既可能显示为 BETWEEN 1 AND 5，也可能展开成 (>=1 AND <=5)
   IF EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conrelid = 'app.product'::regclass
       AND conname = 'ck_product_video_score_range'
-      AND pg_get_constraintdef(oid) LIKE '%BETWEEN 1 AND 5%'
+      AND (pg_get_constraintdef(oid) LIKE '%BETWEEN 1 AND 5%'
+           OR pg_get_constraintdef(oid) LIKE '%<= 5%')
   ) THEN
     UPDATE app.product
        SET video_score = CASE video_score

@@ -5,7 +5,7 @@ import _debounce from 'lodash/debounce';
 import PageHeader from '@client/src/components/ui/PageHeader';
 import { Button } from '@client/src/components/ui/button';
 import { useNavigate } from 'react-router-dom';
-import { getProducts } from '@client/src/api/products';
+import { listProductsForPicker } from '@client/src/api/products-v2';
 import {
   getScripts,
   generateTts,
@@ -430,7 +430,7 @@ const FlowPage: React.FC = () => {
   } = useQuery({
     queryKey: ['flow-products', debouncedKeyword, currentMarket],
     queryFn: () =>
-      getProducts({
+      listProductsForPicker({
         keyword: debouncedKeyword || undefined,
         page: 1,
         pageSize: 100,
@@ -519,7 +519,7 @@ const FlowPage: React.FC = () => {
     const nextPage = productPage + 1;
     setProductsLoadingMore(true);
     try {
-      const data = await getProducts({
+      const data = await listProductsForPicker({
         keyword: debouncedKeyword || undefined,
         page: nextPage,
         pageSize: 100,

@@ -68,7 +68,7 @@ import {
 } from '@client/src/components/ui/tooltip';
 import Image from '@client/src/components/ui/image';
 import VideoTaskList from '@client/src/components/video-task-list/VideoTaskList';
-import { getProducts, getProduct } from '@client/src/api/products';
+import { listProductsForPicker } from '@client/src/api/products-v2';
 import {
   createVideoTask,
 } from '@client/src/api/video-tasks';
@@ -231,7 +231,7 @@ const HookTestsPage: React.FC = () => {
   const { data: productsData, isLoading: productsLoading } = useQuery({
     queryKey: ['products-all', productKeyword],
     queryFn: () =>
-      getProducts({
+      listProductsForPicker({
         keyword: productKeyword || undefined,
         page: 1,
         pageSize: 50,
@@ -245,7 +245,7 @@ const HookTestsPage: React.FC = () => {
   const { data: pickerProductsData, isLoading: pickerProductsLoading } = useQuery({
     queryKey: ['picker-products', productPickerKeyword, productPickerPage],
     queryFn: () =>
-      getProducts({
+      listProductsForPicker({
         keyword: productPickerKeyword || undefined,
         page: productPickerPage,
         pageSize: 20,

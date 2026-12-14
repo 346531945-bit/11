@@ -1,4 +1,4 @@
-import { Controller, Get, Render, Req } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Render, Req } from '@nestjs/common';
 import type { Request } from 'express';
 
 @Controller()
@@ -7,6 +7,11 @@ export class ViewController {
   @Get(['/', '*'])
   @Render('index')
   async render(@Req() req: Request): Promise<Record<string, string>>  {
+    // 兜底路由不能吞掉不存在的 API：/api/* 一律返回 404 JSON，
+    // 否则被删掉的接口（如脚本域的 presets / translations）会假 200 返回 index.html。
+    if (req.path.startsWith('/api/')) {
+      throw new NotFoundException(`接口不存在：${req.method} ${req.path}`);
+    }
     // you can add custom render params here
     const platformData: any = (req as any).__platform_data__ ?? {};
     return {

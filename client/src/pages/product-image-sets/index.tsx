@@ -49,7 +49,8 @@ import {
 import Tag from '@client/src/components/ui/Tag';
 import { useTaskModelSelector } from '@client/src/hooks/useTaskModelSelector';
 
-import { products, productImageSets as api, characters as charactersApi } from '@client/src/api';
+import { productImageSets as api, characters as charactersApi } from '@client/src/api';
+import { listProductsForPicker } from '@client/src/api/products-v2';
 import type { Product, Character, ProductImageTemplateDef } from '@shared/api.interface';
 import TemplateSelector from './components/TemplateSelector';
 import TemplatePreviewDrawer from './components/TemplatePreviewDrawer';
@@ -187,7 +188,7 @@ const ProductImageSetsPage: React.FC = () => {
   const { data: productSearchData } = useQuery({
     queryKey: ['products-search', productSearch, selectedMarket],
     queryFn: () =>
-      products.getProducts({
+      listProductsForPicker({
         keyword: productSearch || undefined,
         pageSize: 10,
       }),

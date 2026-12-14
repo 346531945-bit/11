@@ -28,8 +28,36 @@ export class ProductsV2Controller {
 
   @NeedLogin()
   @Get('categories')
-  categories() {
-    return this.service.categories();
+  categories(@Query('includeDisabled') includeDisabled?: string) {
+    return this.service.categories(String(includeDisabled ?? '') === '1');
+  }
+
+  /** 类目管理：新增 */
+  @NeedLogin()
+  @Post('categories')
+  createCategory(@Body() body: Record<string, unknown>) {
+    return this.service.createCategory(body);
+  }
+
+  /** 类目管理：改名 / 启停 */
+  @NeedLogin()
+  @Patch('categories/:code')
+  updateCategory(@Param('code') code: string, @Body() body: Record<string, unknown>) {
+    return this.service.updateCategory(code, body);
+  }
+
+  /** 类目管理：软删（有产品引用时拒绝） */
+  @NeedLogin()
+  @Delete('categories/:code')
+  deleteCategory(@Param('code') code: string) {
+    return this.service.deleteCategory(code);
+  }
+
+  /** 批量改类目：body = { skus: [...], categoryCode } */
+  @NeedLogin()
+  @Patch('bulk-category')
+  bulkCategory(@Body() body: { skus?: unknown; categoryCode?: unknown }) {
+    return this.service.bulkCategory(body?.skus, body?.categoryCode);
   }
 
 
@@ -91,9 +119,22 @@ export class ProductsV2Controller {
   @Post(':sku/images')
   addImage(
     @Param('sku') sku: string,
-    @Body() body: { fileUrl?: string; usageTag?: string | null; subTag?: string | null },
+    @Body() body: {
+      fileUrl?: string;
+      usageTag?: string | null;
+      subTag?: string | null;
+      isMain?: boolean;
+      seq?: number;
+    },
   ) {
-    return this.service.addImage(sku, String(body?.fileUrl ?? ''), body?.usageTag ?? null, body?.subTag ?? null);
+    return this.service.addImage(
+      sku,
+      String(body?.fileUrl ?? ''),
+      body?.usageTag ?? null,
+      body?.subTag ?? null,
+      body?.isMain,
+      body?.seq,
+    );
   }
 
   /** B-009 整单排序：body = { imageIds: [...] } */

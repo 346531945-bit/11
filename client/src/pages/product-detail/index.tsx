@@ -274,7 +274,12 @@ const ProductDetailPage: React.FC = () => {
   const add = async () => {
     if (!newUrl.trim()) return;
     try {
-      refreshImages(await addProductImage(sku, newUrl.trim(), newUsage || null, newSub || null));
+      refreshImages(
+        await addProductImage(sku, newUrl.trim(), {
+          usageTag: newUsage || null,
+          subTag: newUsage === '细节' ? newSub || null : null,
+        }),
+      );
       setNewUrl('');
       setNewUsage('');
       setNewSub('');
