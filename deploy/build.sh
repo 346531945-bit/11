@@ -52,6 +52,7 @@ if [ -d "$DIST_DIR/client" ]; then
   rmdir "$DIST_DIR/client/client" 2>/dev/null || true
 fi
 rm -rf "$DIST_DIR/scripts" "$DIST_DIR/tsconfig.node.tsbuildinfo"
+python3 "$ROOT_DIR/deploy/strip-tracking.py" "$DIST_DIR" || echo "   ⚠️ 埋点清理失败（不影响运行）"
 
 echo "构建完成：$(du -sh "$DIST_DIR" | cut -f1)"
 ls "$DIST_DIR"
