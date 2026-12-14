@@ -30,8 +30,7 @@ function isGroup(entry: NavEntry): entry is NavGroup {
 const navItems: NavEntry[] = [
   { path: 'overview', label: '总览', subject: 'Overview' },
   { path: 'products', label: '产品库', subject: 'Product' },
-  { path: 'scripts', label: '脚本库', subject: 'Script' },
-  { path: 'scripts-v2', label: '脚本库 V2', subject: 'Script' },
+  { path: 'scripts-v2', label: '脚本库', subject: 'Script' },
   { path: 'characters', label: '人物形象库', subject: 'Character' },
   {
     id: 'videoProduction',
@@ -62,9 +61,8 @@ const navItems: NavEntry[] = [
       { path: 'errors', label: '错误记忆库', subject: 'Error' },
       { path: 'accounts', label: '账号与权限', subject: 'Permission', action: 'manage' },
       { path: 'roles', label: '角色管理', subject: 'Permission', action: 'manage' },
-      { path: 'model-config', label: '模型配置', subject: 'ApiConfig' },
-      { path: 'model-bindings', label: '模型绑定', subject: 'ApiConfig' },
       { path: 'api', label: 'API授权', subject: 'ApiConfig' },
+      { path: 'model-bindings', label: '模型绑定', subject: 'ApiConfig' },
       { path: 'logs', label: '操作日志', subject: 'OperationLog' },
       { path: 'settings', label: '计费设置', subject: 'ApiConfig' },
     ],

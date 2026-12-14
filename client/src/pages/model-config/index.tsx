@@ -1,3 +1,13 @@
+/**
+ * ⚠️ LEGACY（2026-12-14 下线，不再挂菜单、路由 /model-config 已重定向到 /model-bindings）
+ *
+ * 下线原因：「模型配置」与「模型绑定」职责重叠。
+ * 现行分工：
+ *   - API授权（/api）：接哪家服务商、填 Key、连通性测试、余额查询
+ *   - 模型绑定（/model-bindings）：每个调用点用哪个模型（app.model_binding，49 条）
+ * 本页独有能力核查结论：连通性测试、余额查询在 API授权页已有，无独有能力需要迁移。
+ * 文件保留仅为回查旧实现，请勿再挂回菜单。
+ */
 import React, { useState, useMemo, useCallback } from 'react';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { logger } from '@lark-apaas/client-toolkit/logger';

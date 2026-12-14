@@ -238,3 +238,47 @@ export async function deleteScriptV2(id: string): Promise<{ scriptId: string; de
   const res = await axiosForBackend.delete(`/api/v2/scripts/${enc(id)}`);
   return res.data;
 }
+
+/** 模板表格条目 */
+export interface TemplateItem {
+  label: string;
+  field?: string;
+  rule: string;
+  good?: string;
+  bad?: string;
+}
+
+/** 模板段落：有 columns + items 渲染表格，否则渲染 bullets 清单 */
+export interface TemplateSection {
+  key: string;
+  title: string;
+  intro?: string;
+  columns?: string[];
+  items: TemplateItem[];
+  bullets?: string[];
+}
+
+/** GET /api/v2/scripts/template 响应 */
+export interface ScriptTemplate {
+  version: string;
+  title: string;
+  subtitle: string;
+  sections: TemplateSection[];
+  defaults: Record<string, string | number>;
+  promptText: string;
+  docxFileName: string;
+}
+
+/** 14. 脚本模板（四段式，只读） */
+export async function getScriptTemplateV2(): Promise<ScriptTemplate> {
+  const res = await axiosForBackend.get('/api/v2/scripts/template');
+  return res.data;
+}
+
+/** 15. 模板 docx（二进制 blob，前端按 docxFileName 落盘） */
+export async function downloadScriptTemplateDocx(): Promise<Blob> {
+  const res = await axiosForBackend.get('/api/v2/scripts/template.docx', {
+    responseType: 'blob',
+  });
+  return res.data;
+}

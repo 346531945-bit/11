@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -41,10 +42,13 @@ import {
   type ScriptV2,
 } from '@client/src/api/script-v2';
 import { getApiErrorMessage } from '@client/src/lib/api-error';
+import TemplatePanel from '@client/src/pages/script-v2/TemplatePanel';
+import ScriptExpandedPanel from '@client/src/pages/script-v2/ScriptExpandedPanel';
 import {
   HOOK_TYPE_VALUES,
   SCRIPT_V2_SOURCES,
   SCRIPT_V2_STATUSES,
+  SPEED_OPTIONS,
   STATUS_TAG_COLOR,
   formatDateTime,
   optionLabel,
@@ -76,6 +80,7 @@ interface CreateForm {
   countryCode: string;
   langCode: string;
   voiceCode: string;
+  speed: string;
   styling: string;
   bgmId: string;
   hookType: string;
@@ -89,6 +94,7 @@ const EMPTY_CREATE: CreateForm = {
   countryCode: '',
   langCode: '',
   voiceCode: '',
+  speed: '1.0',
   styling: '',
   bgmId: '',
   hookType: '',
@@ -110,6 +116,8 @@ const ScriptV2ListPage: React.FC = () => {
   const [keywordDraft, setKeywordDraft] = useState('');
   const [applied, setApplied] = useState<AppliedFilters>(EMPTY_FILTERS);
 
+  const [activeTab, setActiveTab] = useState<'list' | 'template'>('list');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState<CreateForm>(EMPTY_CREATE);
   const [creating, setCreating] = useState(false);
@@ -165,6 +173,21 @@ const ScriptV2ListPage: React.FC = () => {
     setCreateOpen(true);
   };
 
+  const handleUseTemplate = (defaults: Record<string, string | number>) => {
+    setActiveTab('list');
+    setCreateForm({
+      ...EMPTY_CREATE,
+      countryCode: String(defaults.countryCode ?? ''),
+      langCode: String(defaults.langCode ?? ''),
+      speed: String(defaults.speed ?? '1.0'),
+    });
+    setCreateOpen(true);
+  };
+
+  const toggleExpand = (id: string) => {
+    setExpandedId((prev) => (prev === id ? null : id));
+  };
+
   const submitCreate = async () => {
     if (!createForm.title.trim()) {
       toast.error('标题必填');
@@ -207,6 +230,7 @@ const ScriptV2ListPage: React.FC = () => {
         countryCode: createForm.countryCode,
         langCode: createForm.langCode,
         voiceCode: createForm.voiceCode.trim(),
+        speed: createForm.speed || '1.0',
         styling: createForm.styling.trim(),
         bgmId: createForm.bgmId,
         hookType: createForm.hookType,
@@ -262,19 +286,55 @@ const ScriptV2ListPage: React.FC = () => {
         title="脚本库 V2"
         description="新建、编辑、复制、删除脚本；分镜与主表信息在编辑页维护"
         action={
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => void load()} disabled={loading}>
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-              刷新
-            </Button>
-            <Button onClick={openCreate}>
-              <Plus className="h-4 w-4" />
-              新建脚本
-            </Button>
-          </div>
+          activeTab === 'list' ? (
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={() => void load()} disabled={loading}>
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                刷新
+              </Button>
+              <Button onClick={openCreate}>
+                <Plus className="h-4 w-4" />
+                新建脚本
+              </Button>
+            </div>
+          ) : undefined
         }
       />
 
+      {/* 页签 */}
+      <div className="flex border-b border-border">
+        <button
+          onClick={() => setActiveTab('list')}
+          className={`relative px-6 py-3 text-sm font-medium transition-colors ${
+            activeTab === 'list'
+              ? 'text-primary'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          脚本列表
+          {activeTab === 'list' && (
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-t-full" />
+          )}
+        </button>
+        <button
+          onClick={() => setActiveTab('template')}
+          className={`relative px-6 py-3 text-sm font-medium transition-colors ${
+            activeTab === 'template'
+              ? 'text-primary'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          脚本模板
+          {activeTab === 'template' && (
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-t-full" />
+          )}
+        </button>
+      </div>
+
+      {activeTab === 'template' && <TemplatePanel onUseTemplate={handleUseTemplate} />}
+
+      {activeTab === 'list' && (
+        <>
       {/* 筛选区 */}
       <div className="flex flex-wrap items-center gap-2">
         <Input
@@ -413,12 +473,32 @@ const ScriptV2ListPage: React.FC = () => {
             </thead>
             <tbody>
               {items.map((item) => (
+                <React.Fragment key={item.scriptId}>
                 <tr
-                  key={item.scriptId}
                   className="border-b border-border/60 hover:bg-secondary/30 cursor-pointer"
-                  onClick={() => navigate(`/scripts-v2/${item.scriptId}`)}
+                  onClick={() => toggleExpand(item.scriptId)}
                 >
-                  <td className="py-1.5 pr-3 font-mono">{item.scriptId}</td>
+                  <td className="py-1.5 pr-3">
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-6 w-6 text-muted-foreground"
+                        title={expandedId === item.scriptId ? '收起' : '展开'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleExpand(item.scriptId);
+                        }}
+                      >
+                        {expandedId === item.scriptId ? (
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        ) : (
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        )}
+                      </Button>
+                      <span className="font-mono">{item.scriptId}</span>
+                    </div>
+                  </td>
                   <td className="py-1.5 pr-3 font-medium">{item.title || '--'}</td>
                   <td className="py-1.5 pr-3">{item.categoryCode || '--'}</td>
                   <td className="py-1.5 pr-3">{item.sku ?? '--'}</td>
@@ -479,6 +559,14 @@ const ScriptV2ListPage: React.FC = () => {
                     </div>
                   </td>
                 </tr>
+                {expandedId === item.scriptId && (
+                  <ScriptExpandedPanel
+                    scriptId={item.scriptId}
+                    meta={meta}
+                    onReload={load}
+                  />
+                )}
+                </React.Fragment>
               ))}
               {!loading && items.length === 0 && (
                 <tr>
@@ -520,6 +608,8 @@ const ScriptV2ListPage: React.FC = () => {
           </button>
         </div>
       </div>
+        </>
+      )}
 
       {/* 新建脚本弹窗 */}
       <Dialog open={createOpen} onOpenChange={(open) => !open && setCreateOpen(false)}>
@@ -648,6 +738,28 @@ const ScriptV2ListPage: React.FC = () => {
                     {sourceOptions.map((o) => (
                       <SelectItem key={optionValue(o)} value={optionValue(o)}>
                         {optionLabel(o)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1.5">语速</label>
+                <Select
+                  value={createForm.speed}
+                  onValueChange={(v: string) =>
+                    setCreateForm((f) => ({ ...f, speed: v }))
+                  }
+                >
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue placeholder="选择语速" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SPEED_OPTIONS.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {s}
                       </SelectItem>
                     ))}
                   </SelectContent>

@@ -16,7 +16,7 @@ import {
   getStoryboardStatus,
   getStoryboardLatestStatus,
   getScript,
-} from '@client/src/api/scripts';
+} from '@client/src/api/script-legacy';
 import { generateCharacter, getRecommended } from '@client/src/api/characters';
 import { listCharactersForPicker } from '@client/src/api/characters-v2';
 import {

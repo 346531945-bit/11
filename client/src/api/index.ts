@@ -1,6 +1,5 @@
 export * as products from './products';
 export * as characters from './characters';
-export * as scripts from './scripts';
 export * as errors from './errors';
 export * as skills from './skills';
 export * as apiConfigs from './api-configs';

@@ -39,7 +39,7 @@ const toEmptyShot = (shotNo: number): ScriptShotV2 => ({
   shotNo,
   sceneName: '',
   sceneDesc: '',
-  duration: 3,
+  duration: 4.0,
   shotSize: '',
   camera: '',
   transition: '',
@@ -69,8 +69,16 @@ const ShotTable: React.FC<ShotTableProps> = ({ scriptId, onSaved }) => {
     setLoading(true);
     try {
       const res = await getScriptShotsV2(scriptId);
-      setShots(cloneShots(res.items ?? []));
-      setSnapshot(JSON.stringify(res.items ?? []));
+      const raw = res.items ?? [];
+      if (raw.length === 0) {
+        // 0 分镜脚本进入编辑页时自动铺 4 行空白分镜（对应模板默认 shotCount=4）
+        const seeded = [1, 2, 3, 4].map((n) => toEmptyShot(n));
+        setShots(cloneShots(seeded));
+        setSnapshot(JSON.stringify(seeded));
+      } else {
+        setShots(cloneShots(raw));
+        setSnapshot(JSON.stringify(raw));
+      }
     } catch (err) {
       toast.error(getApiErrorMessage(err, '加载分镜失败'));
     } finally {

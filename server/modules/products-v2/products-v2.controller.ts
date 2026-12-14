@@ -1,6 +1,7 @@
-import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, NotFoundException, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { NeedLogin } from '@server/selfhosted/platform.module';
 import { ProductsV2Service } from './products-v2.service';
+import { ProductRefreshService } from './product-refresh.service';
 
 /**
  * V1.1 规格库（schema app）产品接口。
@@ -8,7 +9,16 @@ import { ProductsV2Service } from './products-v2.service';
  */
 @Controller('api/v2/products')
 export class ProductsV2Controller {
-  constructor(private readonly service: ProductsV2Service) {}
+  constructor(
+    private readonly service: ProductsV2Service,
+    private readonly refreshService: ProductRefreshService,
+  ) {}
+
+  /** 内部批量接口鉴权：请求头 x-batch-key 与环境变量 BATCH_KEY 比对，不做登录态/权限校验 */
+  private assertBatchKey(xBatchKey?: string) {
+    const expected = process.env.BATCH_KEY ?? 'qemay-batch-2026';
+    if (xBatchKey !== expected) throw new ForbiddenException('无效的批量调用密钥');
+  }
 
   @NeedLogin()
   @Get()
@@ -58,6 +68,40 @@ export class ProductsV2Controller {
   @Patch('bulk-category')
   bulkCategory(@Body() body: { skus?: unknown; categoryCode?: unknown }) {
     return this.service.bulkCategory(body?.skus, body?.categoryCode);
+  }
+
+  // ====== 内部批量接口：产品信息刷新 / 图片标签回填（x-batch-key 鉴权，不加 @Permissions）======
+
+  /** 刷新单个产品的文本字段；dryRun=true 只返回拟更新内容不落库 */
+  @Post('admin/refresh')
+  adminRefresh(
+    @Headers('x-batch-key') xBatchKey: string | undefined,
+    @Body() body: { sku?: unknown; dryRun?: unknown },
+  ) {
+    this.assertBatchKey(xBatchKey);
+    const sku = String(body?.sku ?? '').trim();
+    if (!sku) throw new BadRequestException('sku 不能为空');
+    return this.refreshService.refreshProduct(sku, body?.dryRun === true);
+  }
+
+  /** 给指定 SKU 的产品图批量打 usage_tag / sub_tag */
+  @Post('admin/tag-images')
+  adminTagImages(
+    @Headers('x-batch-key') xBatchKey: string | undefined,
+    @Body() body: { sku?: unknown; limit?: unknown },
+  ) {
+    this.assertBatchKey(xBatchKey);
+    const sku = String(body?.sku ?? '').trim();
+    if (!sku) throw new BadRequestException('sku 不能为空');
+    const limit = typeof body?.limit === 'number' ? body.limit : Number(body?.limit);
+    return this.refreshService.tagImages(sku, Number.isFinite(limit) ? limit : undefined);
+  }
+
+  /** 列出需刷新的 SKU（function_desc 为空优先） */
+  @Get('admin/pending')
+  adminPending(@Headers('x-batch-key') xBatchKey: string | undefined) {
+    this.assertBatchKey(xBatchKey);
+    return this.refreshService.listPending();
   }
 
 

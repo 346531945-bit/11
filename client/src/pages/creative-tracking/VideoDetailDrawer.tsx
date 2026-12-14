@@ -392,7 +392,7 @@ const VideoDetailContent: React.FC<VideoDetailContentProps> = ({
                 {video.generatedScriptIds.map((id) => (
                   <Link
                     key={id}
-                    to={`/scripts`}
+                    to={`/scripts-v2/${id}`}
                     className="block border border-border rounded-md p-3 hover:border-primary/40 hover:bg-muted/30 transition-colors"
                   >
                     <div className="flex items-center justify-between">

@@ -16,15 +16,22 @@ import {
   PopoverTrigger,
 } from '@client/src/components/ui/popover';
 import { useQuery } from '@tanstack/react-query';
-import { getScripts } from '@client/src/api/scripts';
-import type { ScriptListItem } from '@shared/api.interface';
+import { listScriptsV2 } from '@client/src/api/script-v2';
+
+interface PickerScript {
+  id: string;
+  code: string;
+  title: string;
+  market: string;
+  category: string;
+}
 
 interface ScriptSelectProps {
-  /** 选中的脚本 code 或 id，由 valueKey 决定 */
+  /** 选中的脚本编号（v2 以 scriptId 作为 code / id） */
   value: string;
-  /** 选中回调，返回对应的 code 或 id */
-  onChange: (value: string, script?: ScriptListItem) => void;
-  /** 用脚本的哪个字段作为值：code（脚本编号）或 id（脚本ID） */
+  /** 选中回调，返回对应的 scriptId */
+  onChange: (value: string, script?: PickerScript) => void;
+  /** v2 统一以 scriptId 为值，保留旧入参位以兼容既有调用 */
   valueKey?: 'code' | 'id';
   placeholder?: string;
   disabled?: boolean;
@@ -34,7 +41,6 @@ interface ScriptSelectProps {
 export function ScriptSelect({
   value,
   onChange,
-  valueKey = 'code',
   placeholder = '选择脚本',
   disabled = false,
   invalid = false,
@@ -43,9 +49,9 @@ export function ScriptSelect({
   const [search, setSearch] = React.useState('');
 
   const { data, isFetching } = useQuery({
-    queryKey: ['scripts', 'select', { keyword: search }],
+    queryKey: ['scripts-v2', 'select', { keyword: search }],
     queryFn: () =>
-      getScripts({
+      listScriptsV2({
         page: 1,
         pageSize: 50,
         keyword: search.trim() || undefined,
@@ -53,19 +59,21 @@ export function ScriptSelect({
     staleTime: 60_000,
   });
 
-  const scripts: ScriptListItem[] = data?.items ?? [];
+  const scripts: PickerScript[] = (data?.items ?? []).map((s) => ({
+    id: s.scriptId,
+    code: s.scriptId,
+    title: s.title,
+    market: s.countryCode,
+    category: s.categoryCode,
+  }));
 
   const selectedScript = React.useMemo(() => {
     if (!value) return undefined;
-    return scripts.find((s: ScriptListItem) =>
-      valueKey === 'code' ? s.code === value : s.id === value,
-    );
-  }, [value, scripts, valueKey]);
+    return scripts.find((s) => s.code === value);
+  }, [value, scripts]);
 
   const displayValue = selectedScript
-    ? valueKey === 'code'
-      ? `${selectedScript.title}（${selectedScript.code}）`
-      : `${selectedScript.title}（${selectedScript.id}）`
+    ? `${selectedScript.title}（${selectedScript.code}）`
     : value;
 
   const isInvalid = invalid || (value && !selectedScript);
@@ -108,8 +116,8 @@ export function ScriptSelect({
             )}
             {!isFetching && scripts.length > 0 && (
               <CommandGroup>
-                {scripts.map((s: ScriptListItem) => {
-                  const itemValue = valueKey === 'code' ? s.code : s.id;
+                {scripts.map((s) => {
+                  const itemValue = s.code;
                   const isSelected = value === itemValue;
                   return (
                     <CommandItem
