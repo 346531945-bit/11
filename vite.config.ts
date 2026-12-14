@@ -1,28 +1,27 @@
 import path from 'path';
 import { defineConfig } from '@lark-apaas/coding-preset-vite-react';
 
+const src = (p: string) => path.resolve(__dirname, p);
+
 export default defineConfig({
   resolve: {
-    alias: {
-      '@': path.resolve(__dirname, 'client/src'),
-      // 自托管替代：绕开原 AppContainer 拉起的 slardar / performance / collect 等外部埋点
-      '@lark-apaas/client-toolkit/components/AppContainer': path.resolve(
-        __dirname,
-        'client/src/selfhosted/AppContainer.tsx',
-      ),
-      '@lark-apaas/client-toolkit/utils/getAxiosForBackend': path.resolve(
-        __dirname,
-        'client/src/selfhosted/http.ts',
-      ),
-      '@lark-apaas/client-toolkit/logger': path.resolve(
-        __dirname,
-        'client/src/selfhosted/logger.ts',
-      ),
-      '@lark-apaas/client-toolkit': path.resolve(
-        __dirname,
-        'client/src/selfhosted/toolkit.ts',
-      ),
-    },
+    // 用正则做精确匹配，避免 @lark-apaas/client-toolkit/lib/xxx 这类子路径被前缀改写
+    alias: [
+      { find: '@', replacement: src('client/src') },
+      { find: /^@lark-apaas\/client-toolkit$/, replacement: src('client/src/selfhosted/toolkit.ts') },
+      {
+        find: /^@lark-apaas\/client-toolkit\/components\/AppContainer$/,
+        replacement: src('client/src/selfhosted/AppContainer.tsx'),
+      },
+      {
+        find: /^@lark-apaas\/client-toolkit\/utils\/getAxiosForBackend$/,
+        replacement: src('client/src/selfhosted/http.ts'),
+      },
+      {
+        find: /^@lark-apaas\/client-toolkit\/logger$/,
+        replacement: src('client/src/selfhosted/logger.ts'),
+      },
+    ],
   },
   build: {
     sourcemap: false,
