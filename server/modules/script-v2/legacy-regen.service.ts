@@ -473,7 +473,8 @@ export class LegacyRegenService {
     lines.push(`钩子类型：${ctx.scriptRow.hookType}`);
     lines.push(`语速：${ctx.scriptRow.speed}`);
     if (ctx.scriptRow.stressWords) lines.push(`重音词：${ctx.scriptRow.stressWords}`);
-    lines.push(`目标镜数：${targetShots} 镜（实际以分镜表为准，单镜 >0 且 ≤5 秒）`);
+    lines.push(`目标镜数：${targetShots} 镜（实际以分镜表为准，单镜 >0 且 ≤5 秒，按 0.5 秒步进、不要每镜都填 5 秒）`);
+    lines.push('贴纸：每镜 sticker_text 必填且只填 1 个 2–6 字关键词（如「显肚子」「排扣」「支撑条」），不带标点、不带空格');
     lines.push('');
 
     if (ctx.bgmCandidates.length > 0) {
@@ -554,11 +555,13 @@ export class LegacyRegenService {
         return { ok: false, reason: `local_not_vietnamese:shot_${i + 1}` };
       }
 
+      // 贴纸必须每镜 1 个关键词（模板硬规则），缺失或格式不对一律不合格，交给外层重试
       const stickerText = str('sticker_text');
-      if (stickerText) {
-        if (stickerText.length > MAX_STICKER_LEN || /[\s,，、/;；:：!！?？.。"“'’()（）]/.test(stickerText)) {
-          return { ok: false, reason: `invalid_sticker:shot_${i + 1}` };
-        }
+      if (!stickerText) {
+        return { ok: false, reason: `empty_sticker:shot_${i + 1}` };
+      }
+      if (stickerText.length > MAX_STICKER_LEN || /[\s,，、/;；:：!！?？.。"“'’()（）]/.test(stickerText)) {
+        return { ok: false, reason: `invalid_sticker:shot_${i + 1}` };
       }
 
       const sceneName = str('scene_name') || `镜头${i + 1}`;
