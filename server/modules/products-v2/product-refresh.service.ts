@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { extname, join } from 'node:path';
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 import { and, asc, eq } from 'drizzle-orm';
@@ -89,7 +91,7 @@ export class ProductRefreshService {
     const imageUrls = sourceUrls.slice(0, MAX_REFRESH_IMAGES);
 
     // 内网路径转 base64 / 公网 URL 原样返回，保证外部视觉模型可达
-    const preparedUrls = await Promise.all(imageUrls.map((u) => this.unifiedAiService.prepareImageUrl(u)));
+    const preparedUrls = await Promise.all(imageUrls.map((u) => this.toVisionInput(u)));
 
     const prompt = this.buildRefreshPrompt(row);
 
@@ -224,7 +226,7 @@ export class ProductRefreshService {
 
     for (let i = 0; i < images.length; i += MAX_TAG_IMAGES_PER_CALL) {
       const chunk = images.slice(i, i + MAX_TAG_IMAGES_PER_CALL);
-      const chunkPrepared = await Promise.all(chunk.map((img) => this.unifiedAiService.prepareImageUrl(img.fileUrl)));
+      const chunkPrepared = await Promise.all(chunk.map((img) => this.toVisionInput(img.fileUrl)));
 
       const prompt = this.buildTagPrompt(chunk.length);
       const contentParts: ChatContentPart[] = [{ type: 'text', text: prompt }];
@@ -381,6 +383,31 @@ export class ProductRefreshService {
       '- 不得编造产品不存在的属性；不得出现孕肚、医疗功效承诺等表述。',
       '- 只输出 JSON 对象本身，不要任何多余文字、解释或代码块。',
     ].join('\n');
+  }
+
+  /**
+   * 站内 /uploads/xxx.jpg 这类相对路径，外部服务商无法下载，直接读本地文件转 base64 data URL。
+   * （产品详情页存的图就是这种相对路径，交给 prepareImageUrl 会被原样透传，模型会当作"没给图"）
+   */
+  private async toVisionInput(fileUrl: string): Promise<string> {
+    const url = (fileUrl ?? '').trim();
+    if (!url || url.startsWith('data:') || url.startsWith('http://') || url.startsWith('https://')) {
+      return this.unifiedAiService.prepareImageUrl(url);
+    }
+    const uploadDir = process.env.UPLOAD_DIR || '/opt/qemay/uploads';
+    const rel = url.replace(/^\/+/, '').replace(/^uploads\//, '');
+    const absPath = join(uploadDir, rel);
+    try {
+      const buf = await readFile(absPath);
+      const mime =
+        { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' }[
+          extname(absPath).toLowerCase()
+        ] ?? 'image/jpeg';
+      return `data:${mime};base64,${buf.toString('base64')}`;
+    } catch (err) {
+      this.logger.warn(`读取本地图片失败 ${absPath}: ${err instanceof Error ? err.message : String(err)}`);
+      return this.unifiedAiService.prepareImageUrl(url);
+    }
   }
 
   /** 容错解析：模型常带一段中文说明或 json 代码块，先抠出第一个 JSON 片段再解析 */
