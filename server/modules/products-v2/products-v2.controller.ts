@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { NeedLogin } from '@server/selfhosted/platform.module';
 import { ProductsV2Service } from './products-v2.service';
 
@@ -162,7 +162,9 @@ export class ProductsV2Controller {
 
   @NeedLogin()
   @Get(':sku')
-  detail(@Param('sku') sku: string) {
-    return this.service.detail(sku);
+  async detail(@Param('sku') sku: string) {
+    const d = await this.service.detail(sku);
+    if (!d) throw new NotFoundException(`产品不存在或已删除：${sku}`);
+    return d;
   }
 }
