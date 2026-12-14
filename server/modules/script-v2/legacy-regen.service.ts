@@ -370,6 +370,17 @@ export class LegacyRegenService {
         .orderBy(desc(product.videoScore), asc(product.sku))
         .limit(1);
     }
+    // 兜底：该脚本类目（如「塑身衣」）暂无产品时，退到全库 video_score 最高的产品，
+    // 避免整批因为"类目没产品"卡死；这种现象会以 warn 形式回报，方便后续补产品。
+    if (!productRow) {
+      [productRow] = await this.db
+        .select()
+        .from(product)
+        .where(eq(product.isDeleted, false))
+        .orderBy(desc(product.videoScore), asc(product.sku))
+        .limit(1);
+      if (productRow) warnings.push(`product_borrowed:${productRow.sku}(类目 ${scriptRow.categoryCode} 无产品)`);
+    }
     if (!productRow) throw new Error('no_product');
 
     const [categoryRow] = await this.db
