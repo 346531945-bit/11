@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import {
   DRIZZLE_DATABASE,
   type PostgresJsDatabase,
@@ -105,6 +105,84 @@ export class LegacyRegenService {
     @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
     private readonly unifiedAiService: UnifiedAiService,
   ) {}
+
+
+  // ============ 评分调用链（独立调用点 script_rescore，读 app.model_binding） ============
+
+  private async loadRescoreRoute(): Promise<{
+    baseUrl: string;
+    apiKey: string;
+    models: string[];
+    timeoutMs: number;
+  }> {
+    const bindingRows = await this.db.execute(sql`
+      SELECT call_point, primary_model, fallback_models, timeout_s
+        FROM app.model_binding
+       WHERE call_point IN ('script_rescore', 'script_scoring')
+         AND coalesce(enabled, true) = true
+       ORDER BY CASE WHEN call_point = 'script_rescore' THEN 0 ELSE 1 END
+       LIMIT 1
+    `);
+    const b = (bindingRows as unknown as Array<Record<string, unknown>>)[0];
+    if (!b) {
+      throw new Error('未找到脚本评分绑定：请先在 app.model_binding 配置 call_point=script_rescore');
+    }
+    const models: string[] = [];
+    if (b.primary_model) models.push(String(b.primary_model));
+    const fb = b.fallback_models as unknown;
+    if (Array.isArray(fb)) {
+      for (const it of fb) {
+        const m = typeof it === 'string' ? it : (it as Record<string, unknown>)?.model;
+        if (m) models.push(String(m));
+      }
+    }
+    const provRows = await this.db.execute(sql`
+      SELECT base_url, api_key_enc FROM app.provider_config
+       WHERE provider_code = 'apinebula' LIMIT 1
+    `);
+    const p = (provRows as unknown as Array<Record<string, unknown>>)[0];
+    if (!p) throw new Error('未找到 apinebula provider 配置（app.provider_config）');
+    return {
+      baseUrl: String(p.base_url ?? 'https://apinebula.cc/v1').replace(/\/$/, ''),
+      apiKey: String(p.api_key_enc ?? ''),
+      models: models.length > 0 ? models : ['gpt-6.2-sol'],
+      timeoutMs: Math.max(60000, Number(b.timeout_s ?? 0) * 1000 || 90000),
+    };
+  }
+
+  private async chatOnce(
+    baseUrl: string,
+    apiKey: string,
+    model: string,
+    messages: Array<{ role: string; content: string }>,
+    timeoutMs: number,
+  ): Promise<string> {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), timeoutMs);
+    try {
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+          // Cloudflare 1010：无 UA 会被直接 403 拦截
+          'User-Agent':
+            'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 600 }),
+        signal: ac.signal,
+      });
+      const text = await res.text();
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${text.slice(0, 180)}`);
+      const json = JSON.parse(text) as { choices?: Array<{ message?: { content?: string } }> };
+      const content = json.choices?.[0]?.message?.content ?? '';
+      if (!content) throw new Error('空响应');
+      return content;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   // ============ 单条重生成 ============
 
@@ -302,27 +380,49 @@ export class LegacyRegenService {
       '{ "score": 8, "reason": "80 字以内理由" }',
     ].join('\n');
 
-    let chatResult;
+    let route;
     try {
-      chatResult = await this.unifiedAiService.callChat(
-        'script_generation',
-        [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-        { temperature: 0.3 },
-      );
+      route = await this.loadRescoreRoute();
     } catch (err) {
-      this.logger.error(`rescoreOne callChat 异常 scriptId=${scriptId}`, err instanceof Error ? err.stack : String(err));
-      return { ok: false, scriptId, reasonCode: 'ai_error', ms: Date.now() - startedAt };
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.error(`rescoreOne 绑定解析失败 scriptId=${scriptId}: ${msg}`);
+      return { ok: false, scriptId, reasonCode: 'binding_missing', error: msg, ms: Date.now() - startedAt };
     }
 
-    const model = chatResult.model ?? '';
-    if (!chatResult.success || !chatResult.result) {
-      return { ok: false, scriptId, reasonCode: 'ai_error', model, ms: Date.now() - startedAt };
+    let content = '';
+    let model = '';
+    const failedModels: string[] = [];
+    for (const m of route.models) {
+      try {
+        content = await this.chatOnce(
+          route.baseUrl,
+          route.apiKey,
+          m,
+          [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          route.timeoutMs,
+        );
+        model = m;
+        break;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        failedModels.push(`${m}: ${msg.slice(0, 120)}`);
+        this.logger.warn(`rescoreOne 模型失败，回落下一个 m=${m} scriptId=${scriptId}: ${msg.slice(0, 160)}`);
+      }
+    }
+    if (!content) {
+      return {
+        ok: false,
+        scriptId,
+        reasonCode: 'ai_error',
+        error: failedModels.join(' | ').slice(0, 400),
+        ms: Date.now() - startedAt,
+      };
     }
 
-    const raw = extractJsonFromText(chatResult.result.text);
+    const raw = extractJsonFromText(content);
     if (!raw) return { ok: false, scriptId, reasonCode: 'parse_failed', model, ms: Date.now() - startedAt };
 
     const rawScore = Number(raw.score);

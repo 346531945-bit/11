@@ -115,6 +115,37 @@ export class ScriptV2Controller {
     return this.legacyRegenService.rescoreOne(String(body?.scriptId ?? ''));
   }
 
+  /** 内部批量：批量重打分，失败逐条返回原因（并发上限 3） */
+  @Post('admin/rescore-batch')
+  async rescoreBatch(
+    @Headers('x-batch-key') key: string,
+    @Body() body: { scriptIds?: string[]; all?: boolean; limit?: number },
+  ) {
+    if (key !== undefined && String(key).length > 0) this.assertBatchKey(key);
+    const limit = Math.min(Math.max(Number(body?.limit ?? 20), 1), 200);
+    let ids = Array.isArray(body?.scriptIds) ? body!.scriptIds.filter(Boolean) : [];
+    if (ids.length === 0 && body?.all) {
+      ids = await this.service.listAllIds(limit);
+    }
+    const results: Array<Record<string, unknown>> = [];
+    const queue = [...ids];
+    const worker = async () => {
+      for (;;) {
+        const id = queue.shift();
+        if (!id) return;
+        try {
+          const r = await this.legacyRegenService.rescoreOne(id);
+          results.push({ ...r });
+        } catch (err) {
+          results.push({ ok: false, scriptId: id, reasonCode: 'exception', error: String(err).slice(0, 200) });
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(3, Math.max(1, ids.length)) }, worker));
+    const okCount = results.filter((r) => r.ok === true).length;
+    return { total: ids.length, ok: okCount, failed: ids.length - okCount, results };
+  }
+
   /** 3. 新建 */
   @NeedLogin()
   @Post()

@@ -606,6 +606,18 @@ export class ScriptV2Service {
     return this.cloneScript(id, 'fork', body ?? {});
   }
 
+  // ---------- 9.5 批量打分用：取脚本 ID 列表 ----------
+
+  async listAllIds(limit = 20): Promise<string[]> {
+    const rows = await this.db
+      .select({ id: script.scriptId })
+      .from(script)
+      .where(eq(script.isDeleted, false))
+      .orderBy(desc(script.createdAt))
+      .limit(Math.min(Math.max(limit, 1), 200));
+    return rows.map((r) => r.id);
+  }
+
   // ---------- 10. 分镜列表 ----------
 
   async listShots(id: string): Promise<{ items: ScriptShotItem[]; total: number }> {
