@@ -545,7 +545,7 @@ export class LegacyRegenService {
       lines.push(rulesSec.intro);
       for (const b of rulesSec.bullets ?? []) lines.push(`- ${b}`);
     }
-    lines.push('严格按 user 消息给定的 JSON 结构输出，不要输出解释、不要输出字幕/品牌/价格/Logo。');
+    lines.push('严格按 user 消息给定的 JSON 结构输出，不要输出解释、不要输出品牌/价格/Logo。');
     return lines.join('\n');
   }
 
