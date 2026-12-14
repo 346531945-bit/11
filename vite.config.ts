@@ -18,6 +18,10 @@ export default defineConfig({
         __dirname,
         'client/src/selfhosted/logger.ts',
       ),
+      '@lark-apaas/client-toolkit': path.resolve(
+        __dirname,
+        'client/src/selfhosted/toolkit.ts',
+      ),
     },
   },
   build: {
