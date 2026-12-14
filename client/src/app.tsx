@@ -3,31 +3,31 @@ import { Route, Routes, Navigate } from 'react-router-dom';
 
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
-import OverviewPage from './pages/overview';
-import ProductsPage from './pages/products';
-import ProductDetailPage from './pages/product-detail';
-import ProductImportPage from './pages/product-import';
-import CharactersPage from './pages/characters';
-import ScriptsPage from './pages/scripts';
-import ErrorsPage from './pages/errors';
-import ConsistencyPage from './pages/consistency';
-import FlowPage from './pages/flow';
-import FinalVideosPage from './pages/final-videos';
-import HookTestsPage from './pages/hook-tests';
-import SkillsPage from './pages/skills';
-import ApiPage from './pages/api';
-import OperationLogsPage from './pages/operation-logs';
-import AccountsPage from './pages/accounts';
-import ViralRecreationPage from './pages/viral-recreation';
-import CreativeTrackingPage from './pages/creative-tracking';
-import RolesPage from './pages/roles';
-import TaskManagementPage from './pages/task-management';
-import ModelConfigPage from './pages/model-config';
-import ModelBindingsPage from './pages/model-bindings';
-import PromptTemplatesPage from './pages/prompt-templates';
-import SettingsPage from './pages/settings';
-import ProductImageSetsPage from './pages/product-image-sets';
-import NotFound from './pages/NotFound/NotFound';
+const OverviewPage = React.lazy(() => import('./pages/overview'));
+const ProductsPage = React.lazy(() => import('./pages/products'));
+const ProductDetailPage = React.lazy(() => import('./pages/product-detail'));
+const ProductImportPage = React.lazy(() => import('./pages/product-import'));
+const CharactersPage = React.lazy(() => import('./pages/characters'));
+const ScriptsPage = React.lazy(() => import('./pages/scripts'));
+const ErrorsPage = React.lazy(() => import('./pages/errors'));
+const ConsistencyPage = React.lazy(() => import('./pages/consistency'));
+const FlowPage = React.lazy(() => import('./pages/flow'));
+const FinalVideosPage = React.lazy(() => import('./pages/final-videos'));
+const HookTestsPage = React.lazy(() => import('./pages/hook-tests'));
+const SkillsPage = React.lazy(() => import('./pages/skills'));
+const ApiPage = React.lazy(() => import('./pages/api'));
+const OperationLogsPage = React.lazy(() => import('./pages/operation-logs'));
+const AccountsPage = React.lazy(() => import('./pages/accounts'));
+const ViralRecreationPage = React.lazy(() => import('./pages/viral-recreation'));
+const CreativeTrackingPage = React.lazy(() => import('./pages/creative-tracking'));
+const RolesPage = React.lazy(() => import('./pages/roles'));
+const TaskManagementPage = React.lazy(() => import('./pages/task-management'));
+const ModelConfigPage = React.lazy(() => import('./pages/model-config'));
+const ModelBindingsPage = React.lazy(() => import('./pages/model-bindings'));
+const PromptTemplatesPage = React.lazy(() => import('./pages/prompt-templates'));
+const SettingsPage = React.lazy(() => import('./pages/settings'));
+const ProductImageSetsPage = React.lazy(() => import('./pages/product-image-sets'));
+const NotFound = React.lazy(() => import('./pages/NotFound/NotFound'));
 
 const pagePermissions: Record<string, { action: string; subject: string }> = {
   overview: { action: 'read', subject: 'Overview' },
@@ -65,8 +65,15 @@ const ProtectedPage: React.FC<{ page: string; element: React.ReactNode }> = ({ p
   );
 };
 
+const RouteFallback = () => (
+  <div className="flex min-h-[60vh] items-center justify-center text-sm text-muted-foreground">
+    加载中...
+  </div>
+);
+
 const RoutesComponent = () => {
   return (
+    <React.Suspense fallback={<RouteFallback />}>
     <Routes>
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route index element={<Navigate to="/overview" replace />} />
@@ -98,6 +105,7 @@ const RoutesComponent = () => {
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </React.Suspense>
   );
 };
 
