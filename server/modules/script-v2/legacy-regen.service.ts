@@ -74,6 +74,8 @@ interface RegenContext {
   charRow: typeof char.$inferSelect | null;
   charText: string;
   bgmCandidates: Array<{ bgmId: string; name: string; mood: string }>;
+  /** 类目无产品导致借用全库最高分产品时的提示，成功生成后并入 warnings */
+  borrowedWarn?: string;
 }
 
 interface NormalizedShot {
@@ -168,6 +170,7 @@ export class LegacyRegenService {
       }
       normalized = parsed.shots ?? [];
       warnings = parsed.warnings ?? [];
+      if (ctx.borrowedWarn) warnings.push(ctx.borrowedWarn);
       break;
     }
 
@@ -353,6 +356,7 @@ export class LegacyRegenService {
       .limit(1);
     if (!scriptRow) throw new Error('not_found');
 
+    let borrowedWarn: string | undefined;
     // 产品：先按 SKU 匹配；无匹配则取同类目 video_score 最高且未删除的产品
     let productRow: ProductRow | undefined;
     if (scriptRow.sku) {
@@ -379,7 +383,7 @@ export class LegacyRegenService {
         .where(eq(product.isDeleted, false))
         .orderBy(desc(product.videoScore), asc(product.sku))
         .limit(1);
-      if (productRow) warnings.push(`product_borrowed:${productRow.sku}(类目 ${scriptRow.categoryCode} 无产品)`);
+      borrowedWarn = productRow ? `product_borrowed:${productRow.sku}(类目 ${scriptRow.categoryCode} 无产品)` : undefined;
     }
     if (!productRow) throw new Error('no_product');
 
@@ -429,6 +433,7 @@ export class LegacyRegenService {
       charRow,
       charText,
       bgmCandidates: bgmRows,
+      borrowedWarn,
     };
   }
 
