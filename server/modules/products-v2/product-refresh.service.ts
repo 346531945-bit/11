@@ -240,7 +240,7 @@ export class ProductRefreshService {
       if (!chatResult.success || !chatResult.result) {
         throw new BadRequestException(chatResult.message || '图片标签识别失败');
       }
-      const raw = this.unifiedAiService.extractJson(chatResult.result.text);
+      const raw = this.parseLooseJson(chatResult.result.text);
       const itemsRaw = Array.isArray(raw.items) ? raw.items : Array.isArray(raw) ? (raw as unknown[]) : [];
       if (process.env.TAG_DEBUG === '1') {
         this.logger.log(`[tag-images] ${sku} raw=${JSON.stringify(raw).slice(0, 600)}`);
@@ -381,6 +381,31 @@ export class ProductRefreshService {
       '- 不得编造产品不存在的属性；不得出现孕肚、医疗功效承诺等表述。',
       '- 只输出 JSON 对象本身，不要任何多余文字、解释或代码块。',
     ].join('\n');
+  }
+
+  /** 容错解析：模型常带一段中文说明或 json 代码块，先抠出第一个 JSON 片段再解析 */
+  private parseLooseJson(text: string): Record<string, unknown> {
+    const cleaned = (text ?? '').replace(/```(?:json)?/gi, '').trim();
+    try {
+      const parsed = JSON.parse(cleaned);
+      return Array.isArray(parsed) ? ({ items: parsed } as Record<string, unknown>) : (parsed as Record<string, unknown>);
+    } catch {
+      /* 走下面的截取 */
+    }
+    for (const [open, close] of [['{', '}'], ['[', ']']] as const) {
+      const start = cleaned.indexOf(open);
+      const end = cleaned.lastIndexOf(close);
+      if (start >= 0 && end > start) {
+        try {
+          const parsed = JSON.parse(cleaned.slice(start, end + 1));
+          return Array.isArray(parsed) ? ({ items: parsed } as Record<string, unknown>) : (parsed as Record<string, unknown>);
+        } catch {
+          /* 继续尝试 */
+        }
+      }
+    }
+    this.logger.error(`[tag-images] JSON 解析失败: ${cleaned.slice(0, 300)}`);
+    throw new BadRequestException('AI返回的JSON格式无效');
   }
 
   private buildTagPrompt(imageCount: number): string {
