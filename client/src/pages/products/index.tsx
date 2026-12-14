@@ -1434,20 +1434,6 @@ function ProductsPage() {
                 </span>
               </div>
             </div>
-            <div>
-              <div className={fieldLabel}>视觉冲击评分</div>
-              <div className="flex items-center gap-2">
-                <div className="w-24 h-2 bg-secondary rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-tag-blue-bg rounded-full"
-                    style={{ width: `${((product.visualImpactScore ?? 0) / 5) * 100}%` }}
-                  />
-                </div>
-                <span className="text-xs text-foreground tabular-nums font-medium">
-                  {product.visualImpactScore ?? 0} / 5
-                </span>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -1784,7 +1770,6 @@ function ProductsPage() {
                 <th className="px-4 py-3 font-medium">类目</th>
                 <th className="px-4 py-3 font-medium">成本</th>
                 <th className="px-4 py-3 font-medium">潜力分</th>
-                <th className="px-4 py-3 font-medium">视觉分</th>
                 <th className="px-4 py-3 font-medium text-right">操作</th>
               </tr>
             </thead>
@@ -1801,13 +1786,12 @@ function ProductsPage() {
                     <td className="px-4 py-3"><div className={skeletonRow} style={{ width: '50px' }} /></td>
                     <td className="px-4 py-3"><div className={skeletonRow} style={{ width: '80px' }} /></td>
                     <td className="px-4 py-3"><div className={skeletonRow} style={{ width: '80px' }} /></td>
-                    <td className="px-4 py-3"><div className={skeletonRow} style={{ width: '50px' }} /></td>
                     <td className="px-4 py-3"><div className={skeletonRow} style={{ width: '100px', marginLeft: 'auto' }} /></td>
                   </tr>
                 ))
               ) : products.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="px-4 py-10 text-center text-muted-foreground">
+                  <td colSpan={10} className="px-4 py-10 text-center text-muted-foreground">
                     {keyword || categoryFilter ? '没有找到匹配的产品' : '暂无产品，点击右上角添加'}
                   </td>
                 </tr>
@@ -1886,17 +1870,6 @@ function ProductsPage() {
                             />
                           </div>
                           <span className="text-xs text-muted-foreground tabular-nums">{product.shortVideoScore ?? 0}/5</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-1.5">
-                          <div className="w-16 h-1.5 bg-secondary rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-tag-blue-bg rounded-full transition-all"
-                              style={{ width: `${((product.visualImpactScore ?? 0) / 5) * 100}%` }}
-                            />
-                          </div>
-                          <span className="text-xs text-muted-foreground tabular-nums">{product.visualImpactScore ?? 0}/5</span>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -2568,7 +2541,7 @@ function ProductsPage() {
                     )}
                   </div>
 
-                  {/* 短视频潜力评分 + 视觉冲击评分 */}
+                  {/* 短视频潜力评分 */}
                   <div>
                     <label className={labelClass}>短视频潜力评分</label>
                     <select
@@ -2577,23 +2550,6 @@ function ProductsPage() {
                         setFormData((prev) => ({
                           ...prev,
                           shortVideoScore: Number(e.target.value),
-                        }));
-                      }}
-                      className={inputClass}
-                    >
-                      {[1, 2, 3, 4, 5].map((n: number) => (
-                        <option key={n} value={n}>{n} 分</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className={labelClass}>视觉冲击评分</label>
-                    <select
-                      value={String(formData.visualImpactScore)}
-                      onChange={(e) => {
-                        setFormData((prev) => ({
-                          ...prev,
-                          visualImpactScore: Number(e.target.value),
                         }));
                       }}
                       className={inputClass}

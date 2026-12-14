@@ -72,6 +72,8 @@ export const product_image = appSchema.table("product_image", {
   sku: varchar("sku", { length: 255 }).notNull(),
   seq: integer("seq").notNull(),
   fileUrl: text("file_url").notNull(),
+  usageTag: varchar("usage_tag", { length: 32 }),
+  subTag: varchar("sub_tag", { length: 64 }),
   isMain: boolean("is_main").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   isDeleted: boolean("is_deleted").notNull(),

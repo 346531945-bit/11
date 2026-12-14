@@ -19,9 +19,14 @@ import {
 } from '@client/src/api/products-v2';
 
 /**
- * P-03 产品详情：按 12/09 定稿的 19 项落列，其中「视觉冲击评分」按 12/14 指令删除，
- * 现为 18 项可编辑 + 产品图子表（7 列）。不设状态、不做到手价与毛利。
+ * P-03 产品详情：20 个可编辑业务项（货号为主键不在此编辑）+ 产品图子表（9 列）。
+ * 视觉冲击评分按 12/14 指令删除；不设状态、不做到手价与毛利。
+ * 短视频潜力评分 1–5、可空、默认 3。
  */
+const USAGE_TAGS = ['三视图', '正面', '侧面', '背面', '平铺', '细节', '上身', '场景', '尺寸表'];
+const SUB_TAGS = ['蕾丝边', '腰头', '缝线', '网眼'];
+const selectClass =
+  'mt-1 w-full h-7 rounded border border-input bg-background px-1 text-[11px] text-foreground';
 interface FormState {
   productName: string;
   categoryCode: string;
@@ -154,6 +159,8 @@ const ProductDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [newUrl, setNewUrl] = useState('');
+  const [newUsage, setNewUsage] = useState('');
+  const [newSub, setNewSub] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -256,11 +263,21 @@ const ProductDetailPage: React.FC = () => {
     }
   };
 
+  const setTag = async (id: string, patch: { usageTag?: string | null; subTag?: string | null }) => {
+    try {
+      refreshImages(await updateProductImage(sku, id, patch));
+    } catch {
+      toast.error('标签保存失败');
+    }
+  };
+
   const add = async () => {
     if (!newUrl.trim()) return;
     try {
-      refreshImages(await addProductImage(sku, newUrl.trim()));
+      refreshImages(await addProductImage(sku, newUrl.trim(), newUsage || null, newSub || null));
       setNewUrl('');
+      setNewUsage('');
+      setNewSub('');
       toast.success('已添加');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : '添加失败');
@@ -400,6 +417,30 @@ const ProductDetailPage: React.FC = () => {
                 placeholder="粘贴图片地址，如 /uploads/xxx.png"
                 className="h-8 w-72 text-xs font-mono"
               />
+              <select
+                value={newUsage}
+                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setNewUsage(e.target.value)}
+                className="h-8 rounded border border-input bg-background px-1 text-[11px]"
+              >
+                <option value="">用途标签</option>
+                {USAGE_TAGS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={newSub}
+                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setNewSub(e.target.value)}
+                className="h-8 rounded border border-input bg-background px-1 text-[11px]"
+              >
+                <option value="">二级标签</option>
+                {SUB_TAGS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
               <Button size="sm" variant="outline" onClick={() => void add()} className="h-8 text-xs">
                 <Plus className="h-3 w-3" />
                 添加
@@ -421,6 +462,38 @@ const ProductDetailPage: React.FC = () => {
                         主图
                       </span>
                     )}
+                  </div>
+                  <div className="px-1 pt-1 space-y-1">
+                    <select
+                      value={img.usageTag ?? ''}
+                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                        void setTag(img.id, { usageTag: e.target.value || null })
+                      }
+                      className={selectClass}
+                      aria-label="用途标签"
+                    >
+                      <option value="">用途标签（空）</option>
+                      {USAGE_TAGS.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={img.subTag ?? ''}
+                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                        void setTag(img.id, { subTag: e.target.value || null })
+                      }
+                      className={selectClass}
+                      aria-label="二级标签"
+                    >
+                      <option value="">二级标签（空）</option>
+                      {SUB_TAGS.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div className="flex items-center justify-between px-1 py-1">
                     <span className="text-[10px] text-muted-foreground">#{img.seq}</span>

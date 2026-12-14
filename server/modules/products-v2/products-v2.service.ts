@@ -121,7 +121,14 @@ export class ProductsV2Service {
     return { items: rows.map((r) => this.map(r)), total: Number(total), page, pageSize };
   }
 
-  async detail(sku: string): Promise<(ProductV2Item & { images: Array<{ id: string; url: string; isMain: boolean }> }) | null> {
+  async detail(
+    sku: string,
+  ): Promise<
+    | (ProductV2Item & {
+        images: Array<{ id: string; url: string; seq: number; usageTag: string | null; subTag: string | null; isMain: boolean }>;
+      })
+    | null
+  > {
     const [row] = await this.db
       .select()
       .from(product)
@@ -135,7 +142,14 @@ export class ProductsV2Service {
       .orderBy(asc(productImage.seq));
     return {
       ...this.map(row),
-      images: imgs.map((i) => ({ id: i.imageId, url: i.fileUrl, isMain: i.isMain })),
+      images: imgs.map((i) => ({
+        id: i.imageId,
+        url: i.fileUrl,
+        seq: i.seq,
+        usageTag: i.usageTag,
+        subTag: i.subTag,
+        isMain: i.isMain,
+      })),
     };
   }
 
@@ -417,10 +431,16 @@ export class ProductsV2Service {
 
         const rawImages = pick(r, ['images', '图片', '产品图']);
         if (rawImages) {
+          // 单张图写法：url 或 url#用途标签 或 url#用途标签#二级标签
           const urls = rawImages
             .split(/[\n,;，；|]+/)
             .map((u) => u.trim())
-            .filter((u) => u.length > 0);
+            .filter((u) => u.length > 0)
+            .map((item) => {
+              const parts = item.split('#').map((x) => x.trim());
+              return { url: parts[0], usageTag: parts[1] || null, subTag: parts[2] || null };
+            })
+            .filter((x) => x.url.length > 0);
           const [{ maxSeq }] = await this.db
             .select({ maxSeq: sql<number>`coalesce(max(${productImage.seq}),0)::int` })
             .from(productImage)
@@ -431,13 +451,15 @@ export class ProductsV2Service {
             .from(productImage)
             .where(and(eq(productImage.sku, sku), eq(productImage.isDeleted, false)));
           let hasMain = Number(has[0]?.n ?? 0) > 0;
-          for (const url of urls) {
+          for (const item of urls) {
             seq += 1;
             await this.db.insert(productImage).values({
               imageId: randomUUID(),
               sku,
               seq,
-              fileUrl: url,
+              fileUrl: item.url,
+              usageTag: item.usageTag,
+              subTag: item.subTag,
               isMain: !hasMain,
               createdAt: new Date(),
               isDeleted: false,
@@ -464,12 +486,14 @@ export class ProductsV2Service {
       id: r.imageId,
       url: r.fileUrl,
       seq: r.seq,
+      usageTag: r.usageTag,
+      subTag: r.subTag,
       isMain: r.isMain,
     }));
   }
 
-  /** 追加一张产品图（按 URL） */
-  async addImage(sku: string, fileUrl: string) {
+  /** 追加一张产品图（按 URL，可带用途标签 / 二级标签） */
+  async addImage(sku: string, fileUrl: string, usageTag?: string | null, subTag?: string | null) {
     if (!fileUrl || !fileUrl.trim()) throw new BadRequestException('图片地址不能为空');
     const [{ maxSeq }] = await this.db
       .select({ maxSeq: sql<number>`coalesce(max(${productImage.seq}),0)::int` })
@@ -485,6 +509,8 @@ export class ProductsV2Service {
       sku,
       seq: Number(maxSeq) + 1,
       fileUrl: fileUrl.trim(),
+      usageTag: usageTag ? String(usageTag).trim() || null : null,
+      subTag: subTag ? String(subTag).trim() || null : null,
       isMain: Number(hasMain[0]?.n ?? 0) === 0,
       createdAt: new Date(),
       isDeleted: false,
@@ -494,7 +520,11 @@ export class ProductsV2Service {
   }
 
   /** 更新单张图（主图标记 / 排序） */
-  async updateImage(sku: string, imageId: string, patch: { isMain?: boolean; seq?: number }) {
+  async updateImage(
+    sku: string,
+    imageId: string,
+    patch: { isMain?: boolean; seq?: number; usageTag?: string | null; subTag?: string | null },
+  ) {
     const [row] = await this.db
       .select()
       .from(productImage)
@@ -511,6 +541,8 @@ export class ProductsV2Service {
     const update: Record<string, unknown> = {};
     if (patch.isMain !== undefined) update.isMain = Boolean(patch.isMain);
     if (patch.seq !== undefined) update.seq = Math.max(1, Number(patch.seq));
+    if (patch.usageTag !== undefined) update.usageTag = patch.usageTag === null ? null : String(patch.usageTag).trim() || null;
+    if (patch.subTag !== undefined) update.subTag = patch.subTag === null ? null : String(patch.subTag).trim() || null;
     if (Object.keys(update).length === 0) throw new BadRequestException('没有可更新的字段');
     await this.db.update(productImage).set(update).where(eq(productImage.imageId, imageId));
     return this.listImages(sku);

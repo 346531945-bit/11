@@ -89,8 +89,11 @@ export class ProductsV2Controller {
 
   @NeedLogin()
   @Post(':sku/images')
-  addImage(@Param('sku') sku: string, @Body() body: { fileUrl?: string }) {
-    return this.service.addImage(sku, String(body?.fileUrl ?? ''));
+  addImage(
+    @Param('sku') sku: string,
+    @Body() body: { fileUrl?: string; usageTag?: string | null; subTag?: string | null },
+  ) {
+    return this.service.addImage(sku, String(body?.fileUrl ?? ''), body?.usageTag ?? null, body?.subTag ?? null);
   }
 
   /** B-009 整单排序：body = { imageIds: [...] } */
@@ -105,7 +108,7 @@ export class ProductsV2Controller {
   updateImage(
     @Param('sku') sku: string,
     @Param('imageId') imageId: string,
-    @Body() body: { isMain?: boolean; seq?: number },
+    @Body() body: { isMain?: boolean; seq?: number; usageTag?: string | null; subTag?: string | null },
   ) {
     return this.service.updateImage(sku, imageId, body ?? {});
   }

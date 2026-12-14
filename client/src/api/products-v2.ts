@@ -33,11 +33,20 @@ export interface ProductImageItem {
   id: string;
   url: string;
   seq: number;
+  usageTag: string | null;
+  subTag: string | null;
   isMain: boolean;
 }
 
 export interface ProductV2Detail extends ProductV2Item {
-  images: Array<{ id: string; url: string; isMain: boolean }>;
+  images: Array<{
+    id: string;
+    url: string;
+    seq: number;
+    usageTag: string | null;
+    subTag: string | null;
+    isMain: boolean;
+  }>;
 }
 
 export async function listProductsV2(params: {
@@ -68,9 +77,16 @@ export async function listProductImages(sku: string): Promise<ProductImageItem[]
   return res.data.items ?? [];
 }
 
-export async function addProductImage(sku: string, fileUrl: string): Promise<ProductImageItem[]> {
+export async function addProductImage(
+  sku: string,
+  fileUrl: string,
+  usageTag?: string | null,
+  subTag?: string | null,
+): Promise<ProductImageItem[]> {
   const res = await axiosForBackend.post(`/api/v2/products/${encodeURIComponent(sku)}/images`, {
     fileUrl,
+    usageTag: usageTag ?? null,
+    subTag: subTag ?? null,
   });
   return res.data;
 }
@@ -78,7 +94,7 @@ export async function addProductImage(sku: string, fileUrl: string): Promise<Pro
 export async function updateProductImage(
   sku: string,
   imageId: string,
-  patch: { isMain?: boolean; seq?: number },
+  patch: { isMain?: boolean; seq?: number; usageTag?: string | null; subTag?: string | null },
 ): Promise<ProductImageItem[]> {
   const res = await axiosForBackend.patch(
     `/api/v2/products/${encodeURIComponent(sku)}/images/${imageId}`,
