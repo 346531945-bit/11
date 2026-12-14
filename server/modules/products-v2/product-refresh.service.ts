@@ -241,7 +241,10 @@ export class ProductRefreshService {
         throw new BadRequestException(chatResult.message || '图片标签识别失败');
       }
       const raw = this.unifiedAiService.extractJson(chatResult.result.text);
-      const itemsRaw = Array.isArray(raw.items) ? raw.items : [];
+      const itemsRaw = Array.isArray(raw.items) ? raw.items : Array.isArray(raw) ? (raw as unknown[]) : [];
+      if (process.env.TAG_DEBUG === '1') {
+        this.logger.log(`[tag-images] ${sku} raw=${JSON.stringify(raw).slice(0, 600)}`);
+      }
       const byId = new Map<string, Record<string, unknown>>();
       for (const it of itemsRaw) {
         if (it && typeof it === 'object') byId.set(String((it as Record<string, unknown>).image_id ?? ''), it as Record<string, unknown>);
@@ -249,8 +252,11 @@ export class ProductRefreshService {
 
       chunk.forEach((img, idx) => {
         const hit = byId.get(img.imageId) ?? (itemsRaw[idx] as Record<string, unknown> | undefined);
-        let usageTag = hit ? toTrimmedString(hit.usage_tag) : '';
-        let subTag = hit ? toTrimmedString(hit.sub_tag, 6) : '';
+        // 模型有时按 camelCase 回字段，两种都认，避免全判成"判不出"
+        const rawUsage = hit ? (hit.usage_tag ?? hit.usageTag ?? hit.usage ?? hit.tag) : '';
+        const rawSub = hit ? (hit.sub_tag ?? hit.subTag ?? hit.subtag ?? hit.sub) : '';
+        let usageTag = toTrimmedString(rawUsage);
+        let subTag = toTrimmedString(rawSub, 6);
 
         // 白名单校验：不在白名单内一律留空，不猜测
         if (usageTag && !(USAGE_TAG_WHITELIST as readonly string[]).includes(usageTag)) {
