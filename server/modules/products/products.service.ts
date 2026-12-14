@@ -834,7 +834,7 @@ export class ProductsService {
         '- negativeConstraints：负面约束',
         '- recommendedScene：推荐拍摄场景',
         '- styleTags：风格标签数组（3-6个）',
-        '- shortVideoScore：短视频潜力评分，1-5 整数，维度：卖点钩子强度/痛点反差/竖屏适配/转化潜力',
+        '- shortVideoScore：短视频潜力评分，1-10 整数，维度：卖点钩子强度/痛点反差/竖屏适配/转化潜力',
         '- shortVideoScoreReason：短视频潜力评分依据，一句话',
         '- visualImpactScore：视觉冲击评分，1-5 整数，维度：外观质感/色彩对比/细节吸引力/上镜表现',
         '- visualImpactScoreReason：视觉冲击评分依据，一句话',
@@ -904,7 +904,7 @@ export class ProductsService {
           .call('imageToJson', {
             product_image: [fallbackImage],
             additional_extraction_requirements:
-              `【重要】本次输出必须全部使用简体中文。\n\n语言要求：\n1. 所有字段均使用简体中文输出，禁止出现英文单词、外文短语或中英文夹杂；专业术语统一用中文表达\n2. 语言风格按中文跨境电商运营和抖音/快手带货文案的语感组织，语句通顺自然，避免直译腔和机翻感\n3. sellingPoints 的每个卖点写成完整通顺的中文句子，要有具体信息点，不要空泛形容词\n\n枚举字段取值限制（必须严格从给定选项中选一个）：\n- category（产品类目）可选值：${categoryOptionsText}；无法判断时填"其他"\n\n核心描述字段（必须输出，不可留空）：\n- description：用 80-200 字的完整段落描述产品，涵盖品类、核心功能、材质工艺、目标人群、使用场景和核心卖点，语言有带货感\n- negativeConstraints：列出 2-4 条使用禁忌/不适用人群/注意事项，每条用分号分隔；图片无法判断时填"请参考产品说明书中的注意事项"\n- recommendedScene：明确写出最推荐的 2-3 个使用场景或适用人群，如"产后修复期、日常办公久坐、运动健身"\n\n评分字段（必须输出整数 1-5，并给出理由）：\n- shortVideoScore：短视频带货潜力评分，1-5 分，5 分最高；综合评判钩子强弱、视觉冲击力、卖点清晰度和转化潜力\n- shortVideoScoreReason：一句话说明给出 shortVideoScore 的依据\n- visualImpactScore：画面视觉冲击力评分，1-5 分，5 分最高；评判产品外观、色彩、造型在短视频中的吸睛程度\n- visualImpactScoreReason：一句话说明给出 visualImpactScore 的依据\n\n其他要求：\n- sellingPoints 提取 3-5 个核心卖点，按冲击力从强到弱排序\n- hookType：从可选值中选择最适合该产品的短视频开头钩子类型\n- howToUse：简要说明产品的使用方法和操作步骤\n- styleTags：输出 3-6 个风格标签，基于产品外观、品类、卖点、材质风格提炼，贴合越南电商语境\n- 图片中没有明确信息的字段填合理推断值，禁止留空字符串`, 
+              `【重要】本次输出必须全部使用简体中文。\n\n语言要求：\n1. 所有字段均使用简体中文输出，禁止出现英文单词、外文短语或中英文夹杂；专业术语统一用中文表达\n2. 语言风格按中文跨境电商运营和抖音/快手带货文案的语感组织，语句通顺自然，避免直译腔和机翻感\n3. sellingPoints 的每个卖点写成完整通顺的中文句子，要有具体信息点，不要空泛形容词\n\n枚举字段取值限制（必须严格从给定选项中选一个）：\n- category（产品类目）可选值：${categoryOptionsText}；无法判断时填"其他"\n\n核心描述字段（必须输出，不可留空）：\n- description：用 80-200 字的完整段落描述产品，涵盖品类、核心功能、材质工艺、目标人群、使用场景和核心卖点，语言有带货感\n- negativeConstraints：列出 2-4 条使用禁忌/不适用人群/注意事项，每条用分号分隔；图片无法判断时填"请参考产品说明书中的注意事项"\n- recommendedScene：明确写出最推荐的 2-3 个使用场景或适用人群，如"产后修复期、日常办公久坐、运动健身"\n\n评分字段（必须输出整数，并给出理由）：\n- shortVideoScore：短视频带货潜力评分，1-10 分，10 分最高；综合评判钩子强弱、视觉冲击力、卖点清晰度和转化潜力\n- shortVideoScoreReason：一句话说明给出 shortVideoScore 的依据\n- visualImpactScore：画面视觉冲击力评分，1-5 分，5 分最高；评判产品外观、色彩、造型在短视频中的吸睛程度\n- visualImpactScoreReason：一句话说明给出 visualImpactScore 的依据\n\n其他要求：\n- sellingPoints 提取 3-5 个核心卖点，按冲击力从强到弱排序\n- hookType：从可选值中选择最适合该产品的短视频开头钩子类型\n- howToUse：简要说明产品的使用方法和操作步骤\n- styleTags：输出 3-6 个风格标签，基于产品外观、品类、卖点、材质风格提炼，贴合越南电商语境\n- 图片中没有明确信息的字段填合理推断值，禁止留空字符串`, 
           });
         raw = result as Record<string, unknown>;
         actualProviderText = '实际服务商：平台插件（兜底）';
@@ -939,7 +939,7 @@ export class ProductsService {
 1. description：产品描述，100-200字，涵盖产品特点、材质工艺、目标人群、使用场景和核心卖点，语言有带货感，适合短视频口播
 2. negativeConstraints：2-4条使用禁忌/不适用人群/注意事项，用分号分隔；结合产品类型合理推断
 3. recommendedScene：2-3个最推荐的使用场景或适用人群，用顿号分隔
-4. shortVideoScore：短视频带货潜力评分（1-5整数），综合钩子强弱、视觉冲击力、卖点清晰度、转化潜力
+4. shortVideoScore：短视频带货潜力评分（1-10整数），综合钩子强弱、视觉冲击力、卖点清晰度、转化潜力
 5. shortVideoScoreReason：一句话说明评分依据
 6. visualImpactScore：画面视觉冲击力评分（1-5整数），评判产品外观、色彩、造型在短视频中的吸睛程度
 7. visualImpactScoreReason：一句话说明评分依据

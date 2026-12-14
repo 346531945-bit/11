@@ -31,6 +31,7 @@ const navItems: NavEntry[] = [
   { path: 'overview', label: '总览', subject: 'Overview' },
   { path: 'products', label: '产品库', subject: 'Product' },
   { path: 'scripts', label: '脚本库', subject: 'Script' },
+  { path: 'scripts-v2', label: '脚本库 V2', subject: 'Script' },
   { path: 'characters', label: '人物形象库', subject: 'Character' },
   {
     id: 'videoProduction',

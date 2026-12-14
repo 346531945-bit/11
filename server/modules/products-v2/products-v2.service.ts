@@ -31,11 +31,11 @@ export interface ProductV2Item {
   createdAt: string;
 }
 
-/** 评分口径：1–5，空值允许；非法值直接报错，不做静默兜底 */
+/** 评分口径：1–10（2026-12-14 由 1–5 改 10 分制），空值允许；非法值直接报错，不做静默兜底 */
 function toScore(v: unknown): number | null {
   if (v === undefined || v === null || String(v).trim() === '') return null;
   const n = Number(v);
-  if (!Number.isFinite(n) || n < 1 || n > 5) throw new BadRequestException('短视频潜力评分需在 1-5 之间');
+  if (!Number.isFinite(n) || n < 1 || n > 10) throw new BadRequestException('短视频潜力评分需在 1-10 之间');
   return Math.round(n);
 }
 
@@ -210,7 +210,7 @@ export class ProductsV2Service {
       if (v === null || (v as unknown) === '') update.videoScore = null;
       else {
         const n = Number(v);
-        if (!Number.isFinite(n) || n < 1 || n > 5) throw new BadRequestException('短视频潜力评分需在 1-5 之间');
+        if (!Number.isFinite(n) || n < 1 || n > 10) throw new BadRequestException('短视频潜力评分需在 1-10 之间');
         update.videoScore = Math.round(n);
       }
     }

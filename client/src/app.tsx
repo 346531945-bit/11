@@ -9,6 +9,8 @@ const ProductDetailPage = React.lazy(() => import('./pages/product-detail'));
 const ProductImportPage = React.lazy(() => import('./pages/product-import'));
 const CharactersPage = React.lazy(() => import('./pages/characters'));
 const ScriptsPage = React.lazy(() => import('./pages/scripts'));
+const ScriptV2ListPage = React.lazy(() => import('./pages/script-v2'));
+const ScriptV2EditPage = React.lazy(() => import('./pages/script-v2/edit'));
 const ErrorsPage = React.lazy(() => import('./pages/errors'));
 const ConsistencyPage = React.lazy(() => import('./pages/consistency'));
 const FlowPage = React.lazy(() => import('./pages/flow'));
@@ -36,6 +38,8 @@ const pagePermissions: Record<string, { action: string; subject: string }> = {
   'product-import': { action: 'read', subject: 'Product' },
   characters: { action: 'read', subject: 'Character' },
   scripts: { action: 'read', subject: 'Script' },
+  'scripts-v2': { action: 'read', subject: 'Script' },
+  'scripts-v2-edit': { action: 'read', subject: 'Script' },
   errors: { action: 'read', subject: 'Error' },
   consistency: { action: 'read', subject: 'Consistency' },
   flow: { action: 'read', subject: 'VideoProduction' },
@@ -84,6 +88,8 @@ const RoutesComponent = () => {
         <Route path="products/:sku" element={<ProtectedPage page="product-detail" element={<ProductDetailPage />} />} />
         <Route path="characters" element={<ProtectedPage page="characters" element={<CharactersPage />} />} />
         <Route path="scripts" element={<ProtectedPage page="scripts" element={<ScriptsPage />} />} />
+        <Route path="scripts-v2" element={<ProtectedPage page="scripts-v2" element={<ScriptV2ListPage />} />} />
+        <Route path="scripts-v2/:id" element={<ProtectedPage page="scripts-v2-edit" element={<ScriptV2EditPage />} />} />
         <Route path="errors" element={<ProtectedPage page="errors" element={<ErrorsPage />} />} />
         <Route path="consistency" element={<ProtectedPage page="consistency" element={<ConsistencyPage />} />} />
         <Route path="flow" element={<ProtectedPage page="flow" element={<FlowPage />} />} />

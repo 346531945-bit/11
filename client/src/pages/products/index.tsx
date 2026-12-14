@@ -1426,11 +1426,11 @@ function ProductsPage() {
                 <div className="w-24 h-2 bg-secondary rounded-full overflow-hidden">
                   <div
                     className="h-full bg-tag-yellow-bg rounded-full"
-                    style={{ width: `${((product.shortVideoScore ?? 0) / 5) * 100}%` }}
+                    style={{ width: `${((product.shortVideoScore ?? 0) / 10) * 100}%` }}
                   />
                 </div>
                 <span className="text-xs text-foreground tabular-nums font-medium">
-                  {product.shortVideoScore ?? 0} / 5
+                  {product.shortVideoScore ?? 0} / 10
                 </span>
               </div>
             </div>
@@ -1866,7 +1866,7 @@ function ProductsPage() {
                           <div className="w-16 h-1.5 bg-secondary rounded-full overflow-hidden">
                             <div
                               className="h-full bg-tag-yellow-bg rounded-full transition-all"
-                              style={{ width: `${((product.shortVideoScore ?? 0) / 5) * 100}%` }}
+                              style={{ width: `${((product.shortVideoScore ?? 0) / 10) * 100}%` }}
                             />
                           </div>
                           <span className="text-xs text-muted-foreground tabular-nums">{product.shortVideoScore ?? 0}/5</span>
@@ -2554,7 +2554,7 @@ function ProductsPage() {
                       }}
                       className={inputClass}
                     >
-                      {[1, 2, 3, 4, 5].map((n: number) => (
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n: number) => (
                         <option key={n} value={n}>{n} 分</option>
                       ))}
                     </select>

@@ -21,7 +21,7 @@ import {
 /**
  * P-03 产品详情：20 个可编辑业务项（货号为主键不在此编辑）+ 产品图子表（9 列）。
  * 视觉冲击评分按 12/14 指令删除；不设状态、不做到手价与毛利。
- * 短视频潜力评分 1–5、可空、默认 3。
+ * 短视频潜力评分 1–10、可空、默认 5。
  */
 const USAGE_TAGS = ['三视图', '正面', '侧面', '背面', '平铺', '细节', '上身', '场景', '尺寸表'];
 const SUB_TAGS = ['蕾丝边', '腰头', '缝线', '网眼'];
@@ -111,7 +111,7 @@ const TextArea: React.FC<{
   </div>
 );
 
-/** 1–5 分可编辑控件（可空；默认 3） */
+/** 1–10 分可编辑控件（可空；默认 5） */
 const ScorePicker: React.FC<{
   label: string;
   value: number | null;
@@ -121,7 +121,7 @@ const ScorePicker: React.FC<{
   <div>
     <label className="text-xs text-muted-foreground">{label}</label>
     <div className="mt-1 flex items-center gap-1">
-      {[1, 2, 3, 4, 5].map((n) => (
+      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
         <button
           key={n}
           type="button"
@@ -365,7 +365,7 @@ const ProductDetailPage: React.FC = () => {
             hint="多个用「、」分隔，如 轻奢、日常"
           />
           <ScorePicker
-            label="短视频潜力评分（1–5）"
+            label="短视频潜力评分（1–10）"
             value={form.videoScore}
             onChange={(v) => setForm((prev) => (prev ? { ...prev, videoScore: v } : prev))}
             hint="越高越适合拍视频；可留空"

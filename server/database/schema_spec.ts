@@ -1,7 +1,7 @@
 /* eslint-disable */
 /**
  * V1.1 规格数据库（schema: app）—— 由 建库_V1.0.sql 自动生成，请勿手改。
- * 共 51 张表。
+ * 共 49 张表（2026-12-14 脚本域重建：删 script_preset / shot_translation / scene）。
  */
 import {
   boolean,
@@ -54,7 +54,7 @@ export const product = appSchema.table("product", {
   sceneText: varchar("scene_text", { length: 255 }),
   usageText: text("usage_text"),
   styleTags: varchar("style_tags", { length: 100 }).array().notNull().default([]),
-  videoScore: integer("video_score").default(3),
+  videoScore: integer("video_score").default(5),
   costPrice: numeric("cost_price"),
   hookType: varchar("hook_type", { length: 32 }),
   imageCount: integer("image_count"),
@@ -117,40 +117,42 @@ export const script = appSchema.table("script", {
   categoryCode: varchar("category_code", { length: 64 }).notNull(),
   sku: varchar("sku", { length: 255 }),
   refVideoUrl: text("ref_video_url"),
+  countryCode: varchar("country_code", { length: 16 }).notNull(),
+  langCode: varchar("lang_code", { length: 16 }).notNull(),
+  charId: varchar("char_id", { length: 64 }),
+  charDesc: varchar("char_desc", { length: 255 }),
+  voiceCode: varchar("voice_code", { length: 64 }).notNull(),
+  speed: varchar("speed", { length: 8 }).notNull(),
+  stressWords: varchar("stress_words", { length: 255 }),
+  styling: varchar("styling", { length: 255 }).notNull(),
+  bgmId: varchar("bgm_id", { length: 64 }).notNull(),
   hookType: varchar("hook_type", { length: 32 }).notNull(),
   shotCount: integer("shot_count"),
-  planDuration: numeric("plan_duration"),
-  presetCount: integer("preset_count"),
+  planDuration: numeric("plan_duration", { precision: 8, scale: 2 }),
   scoredAt: timestamp("scored_at", { withTimezone: true }),
-  isDeleted: boolean("is_deleted").notNull(),
-});
-
-export const scene = appSchema.table("scene", {
-  sceneId: varchar("scene_id", { length: 64 }).notNull(),
-  sceneName: varchar("scene_name", { length: 255 }).notNull(),
-  lighting: varchar("lighting", { length: 255 }).notNull(),
-  timeOfDay: varchar("time_of_day", { length: 32 }).notNull(),
-  background: text("background"),
-  categoryCode: varchar("category_code", { length: 64 }),
-  isDeleted: boolean("is_deleted").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  isDeleted: boolean("is_deleted").notNull().default(false),
 });
 
 export const script_shot = appSchema.table("script_shot", {
   scriptId: varchar("script_id", { length: 64 }).notNull(),
   shotNo: integer("shot_no").notNull(),
-  sceneId: varchar("scene_id", { length: 64 }).notNull(),
-  duration: numeric("duration").notNull(),
-  shotSize: varchar("shot_size", { length: 32 }).notNull(),
-  camera: varchar("camera", { length: 32 }).notNull(),
-  transition: varchar("transition", { length: 32 }).notNull(),
-  visualDesc: text("visual_desc").notNull(),
-  action: varchar("action", { length: 255 }).notNull(),
-  voiceText: varchar("voice_text", { length: 255 }).notNull(),
+  sceneName: varchar("scene_name", { length: 255 }).notNull(),
+  sceneDesc: text("scene_desc"),
+  duration: numeric("duration", { precision: 4, scale: 2 }).notNull(),
+  shotSize: varchar("shot_size", { length: 32 }),
+  camera: varchar("camera", { length: 64 }),
+  transition: varchar("transition", { length: 32 }),
+  visualDesc: text("visual_desc"),
+  action: varchar("action", { length: 255 }),
+  voiceTextCn: varchar("voice_text_cn", { length: 500 }).notNull(),
+  voiceTextLocal: varchar("voice_text_local", { length: 500 }).notNull(),
+  stickerText: varchar("sticker_text", { length: 64 }),
   refNeed: varchar("ref_need", { length: 255 }),
   sfx: varchar("sfx", { length: 255 }),
   postIntent: varchar("post_intent", { length: 255 }),
   charCount: integer("char_count"),
-  isDeleted: boolean("is_deleted").notNull(),
+  isDeleted: boolean("is_deleted").notNull().default(false),
 });
 
 export const bgm = appSchema.table("bgm", {
@@ -161,22 +163,7 @@ export const bgm = appSchema.table("bgm", {
   license: varchar("license", { length: 255 }).notNull(),
   licenseExpire: timestamp("license_expire", { withTimezone: true }),
   categoryCode: varchar("category_code", { length: 64 }),
-  isDeleted: boolean("is_deleted").notNull(),
-});
-
-export const script_preset = appSchema.table("script_preset", {
-  presetId: varchar("preset_id", { length: 64 }).notNull(),
-  scriptId: varchar("script_id", { length: 64 }).notNull(),
-  countryCode: varchar("country_code", { length: 64 }).notNull(),
-  langCode: varchar("lang_code", { length: 64 }).notNull(),
-  charId: varchar("char_id", { length: 64 }),
-  charDesc: varchar("char_desc", { length: 255 }),
-  voiceCode: varchar("voice_code", { length: 32 }).notNull(),
-  speed: varchar("speed", { length: 32 }).notNull(),
-  stressWords: varchar("stress_words", { length: 255 }),
-  styling: varchar("styling", { length: 255 }).notNull(),
-  bgmId: varchar("bgm_id", { length: 64 }).notNull(),
-  isDeleted: boolean("is_deleted").notNull(),
+  isDeleted: boolean("is_deleted").notNull().default(false),
 });
 
 export const provider_config = appSchema.table("provider_config", {
@@ -203,19 +190,6 @@ export const provider_model = appSchema.table("provider_model", {
   unitPrice: numeric("unit_price"),
   available: varchar("available", { length: 32 }).notNull(),
   refreshedAt: timestamp("refreshed_at", { withTimezone: true }).notNull(),
-});
-
-export const shot_translation = appSchema.table("shot_translation", {
-  scriptId: varchar("script_id", { length: 64 }).notNull(),
-  shotNo: integer("shot_no").notNull(),
-  langCode: varchar("lang_code", { length: 64 }).notNull(),
-  copyType: varchar("copy_type", { length: 32 }).notNull(),
-  confirmStatus: varchar("confirm_status", { length: 32 }).notNull(),
-  confirmedBy: varchar("confirmed_by", { length: 255 }),
-  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
-  translateModel: varchar("translate_model", { length: 255 }),
-  content: text("content").notNull(),
-  isDeleted: boolean("is_deleted").notNull(),
 });
 
 export const render_job = appSchema.table("render_job", {
@@ -664,10 +638,8 @@ export const shot_lib = appSchema.table("shot_lib", {
 
 export const glossary = appSchema.table("glossary", {
   termId: varchar("term_id", { length: 64 }).notNull(),
-  sourceTerm: varchar("source_term", { length: 255 }).notNull(),
-  targetTerm: varchar("target_term", { length: 255 }).notNull(),
-  langCode: varchar("lang_code", { length: 64 }).notNull(),
-  categoryCode: varchar("category_code", { length: 64 }),
-  status: varchar("status", { length: 32 }).notNull(),
-  isDeleted: boolean("is_deleted").notNull(),
+  termCn: varchar("term_cn", { length: 255 }).notNull(),
+  langCode: varchar("lang_code", { length: 16 }).notNull(),
+  fixedTranslation: varchar("fixed_translation", { length: 255 }).notNull(),
+  isDeleted: boolean("is_deleted").notNull().default(false),
 });
