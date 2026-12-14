@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider } from '@lark-apaas/auth-sdk';
+import { AuthProvider } from './auth';
 
 /**
  * 自托管 AppContainer：替代 @lark-apaas/client-toolkit 的 AppContainer。
@@ -19,11 +19,6 @@ const queryClient = new QueryClient({
   },
 });
 
-const resolveAppId = (): string => {
-  const w = window as unknown as { appId?: string; __platform__?: { appId?: string } };
-  return w.appId ?? w.__platform__?.appId ?? 'qemay-selfhosted';
-};
-
 interface AppContainerProps {
   children: React.ReactNode;
   enableAuth?: boolean;
@@ -31,15 +26,10 @@ interface AppContainerProps {
   defaultTheme?: string;
 }
 
-const AppContainer: React.FC<AppContainerProps> = ({ children, enableAuth }) => {
-  const permissionApi = React.useMemo(
-    () => ({ url: `/spark/app/${resolveAppId()}/runtime/api/v1/permissions/roles` }),
-    [],
-  );
-
+const AppContainer: React.FC<AppContainerProps> = ({ children }) => {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider config={{ enable: enableAuth, permissionApi }}>{children}</AuthProvider>
+      <AuthProvider>{children}</AuthProvider>
     </QueryClientProvider>
   );
 };

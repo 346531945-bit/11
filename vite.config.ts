@@ -18,6 +18,10 @@ export default defineConfig({
         replacement: src('client/src/selfhosted/http.ts'),
       },
       {
+        find: /^@lark-apaas\/client-toolkit\/auth$/,
+        replacement: src('client/src/selfhosted/auth.tsx'),
+      },
+      {
         find: /^@lark-apaas\/client-toolkit\/logger$/,
         replacement: src('client/src/selfhosted/logger.ts'),
       },
