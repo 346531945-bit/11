@@ -278,7 +278,12 @@ const EditPage: React.FC = () => {
   const countryOptions = meta?.countries ?? [];
   const langOptions = meta?.langs ?? [];
   const bgmOptions = meta?.bgms ?? [];
-  const charOptions = meta?.chars ?? [];
+  // 人物下拉按国家过滤：国家未选时显示全部；选中国家后只显示同国家人物
+  const charOptions = (meta?.chars ?? []).filter((o) => {
+    if (!form?.countryCode) return true;
+    const code = typeof o === 'string' ? o : o.countryCode;
+    return code === form.countryCode;
+  });
   const categoryOptions = meta?.categories ?? [];
 
   return (
@@ -429,6 +434,9 @@ const EditPage: React.FC = () => {
                     ))}
                   </SelectContent>
                 </Select>
+                {!form.countryCode && (
+                  <p className="text-[11px] text-muted-foreground mt-1">先选国家，再按国家筛选人物</p>
+                )}
               </div>
               <div>
                 <label className={labelClass}>人物描述</label>

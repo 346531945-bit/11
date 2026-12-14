@@ -190,13 +190,15 @@ const AIGenerateForm: React.FC<AIGenerateFormProps> = ({
           className={selectClass}
         >
           <option value="">不选择，自动生成</option>
-          {characters.map((c: Character) => (
-            <option key={c.id} value={c.id}>
-              {c.name}（{CHARACTER_SOURCE_LABELS[
-                c.source as keyof typeof CHARACTER_SOURCE_LABELS
-              ] || c.source}）
-            </option>
-          ))}
+          {characters
+            .filter((c: Character) => !generateMarket || c.country === generateMarket)
+            .map((c: Character) => (
+              <option key={c.id} value={c.id}>
+                {c.name}（{CHARACTER_SOURCE_LABELS[
+                  c.source as keyof typeof CHARACTER_SOURCE_LABELS
+                ] || c.source}）
+              </option>
+            ))}
         </select>
         <p className="text-xs text-muted-foreground mt-1.5">
           选填：选择后脚本生成时将参考该人物的形象设定，使画面描述和台词风格更贴合。脚本不与人物硬绑定，后续制作流程中仍可更换人物。

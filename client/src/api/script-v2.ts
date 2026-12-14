@@ -77,8 +77,13 @@ export interface ScriptEditableFields {
   hookType: string;
 }
 
-/** 下拉字典项：兼容后端返回纯字符串或 { value, label } 对象两种形状 */
-export type MetaOption = string | { value: string; label: string };
+/** 下拉字典项：兼容后端返回纯字符串或 { value, label } 对象两种形状；人物项附带 countryCode / voiceCode */
+export type MetaOption = string | {
+  value: string;
+  label: string;
+  countryCode?: string;
+  voiceCode?: string;
+};
 
 /** GET /meta 响应 */
 export interface ScriptMeta {

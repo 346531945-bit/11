@@ -49,8 +49,9 @@ import {
 import Tag from '@client/src/components/ui/Tag';
 import { useTaskModelSelector } from '@client/src/hooks/useTaskModelSelector';
 
-import { productImageSets as api, characters as charactersApi } from '@client/src/api';
+import { productImageSets as api } from '@client/src/api';
 import { listProductsForPicker } from '@client/src/api/products-v2';
+import { listCharactersForPicker } from '@client/src/api/characters-v2';
 import type { Product, Character, ProductImageTemplateDef } from '@shared/api.interface';
 import TemplateSelector from './components/TemplateSelector';
 import TemplatePreviewDrawer from './components/TemplatePreviewDrawer';
@@ -283,8 +284,8 @@ const ProductImageSetsPage: React.FC = () => {
 
   // 人物列表（向导用）
   const { data: characterListData } = useQuery({
-    queryKey: ['characters-wizard'],
-    queryFn: () => charactersApi.getCharacters(),
+    queryKey: ['characters-wizard', selectedMarket || 'all'],
+    queryFn: () => listCharactersForPicker(selectedMarket || undefined),
     enabled: view === 'create' && createStep === 3,
   });
 

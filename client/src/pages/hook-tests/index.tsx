@@ -78,7 +78,7 @@ import {
   getHookTests,
   deleteHookTest,
 } from '@client/src/api/hook-tests';
-import { getCharacters } from '@client/src/api/characters';
+import { listCharactersForPicker } from '@client/src/api/characters-v2';
 import { getApiErrorMessage } from '@client/src/lib/api-error';
 import type {
   Product,
@@ -258,7 +258,7 @@ const HookTestsPage: React.FC = () => {
   // ===== 图库选择：人物库查询 =====
   const { data: pickerCharactersData, isLoading: pickerCharactersLoading } = useQuery({
     queryKey: ['picker-characters', characterPickerPage],
-    queryFn: () => getCharacters(),
+    queryFn: () => listCharactersForPicker(),
     enabled: characterPickerOpen,
     staleTime: 60_000,
   });

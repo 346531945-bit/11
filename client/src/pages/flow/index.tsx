@@ -17,7 +17,8 @@ import {
   getStoryboardLatestStatus,
   getScript,
 } from '@client/src/api/scripts';
-import { getCharacters, generateCharacter, getRecommended } from '@client/src/api/characters';
+import { generateCharacter, getRecommended } from '@client/src/api/characters';
+import { listCharactersForPicker } from '@client/src/api/characters-v2';
 import {
   runConsistencyCheck,
   getLatestConsistencyCheck,
@@ -615,10 +616,10 @@ const FlowPage: React.FC = () => {
     };
   }, [selectedProduct, currentMarket]);
 
-  const loadCharacters = async () => {
+  const loadCharacters = async (countryCode?: string) => {
     try {
       setCharactersLoading(true);
-      const data = await getCharacters();
+      const data = await listCharactersForPicker(countryCode || undefined);
       setCharacters(data.items);
     } catch (err) {
       logger.error('加载人物列表失败', err);
@@ -629,8 +630,8 @@ const FlowPage: React.FC = () => {
   };
 
   useEffect(() => {
-    loadCharacters();
-  }, []);
+    void loadCharacters(currentMarket || undefined);
+  }, [currentMarket]);
 
   // 选中产品变化时，自动带出推荐人物（仅展示推荐，不自动选中）
   useEffect(() => {

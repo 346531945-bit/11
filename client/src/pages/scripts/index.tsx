@@ -31,7 +31,7 @@ import {
 } from '@client/src/api/scripts';
 import { listProductsForPicker } from '@client/src/api/products-v2';
 import { usePolling } from '@client/src/hooks/usePolling';
-import { getCharacters } from '@client/src/api/characters';
+import { listCharactersForPicker } from '@client/src/api/characters-v2';
 import { getAllCategories } from '@client/src/api/categories';
 import {
   SCRIPT_SOURCES,
@@ -175,8 +175,8 @@ const ScriptsPage: React.FC = () => {
   const categories = categoriesData?.items || [];
 
   const { data: charactersData } = useQuery({
-    queryKey: ['characters', 'all'],
-    queryFn: () => getCharacters(),
+    queryKey: ['characters', generateMarket || 'all'],
+    queryFn: () => listCharactersForPicker(generateMarket || undefined),
     staleTime: 5 * 60 * 1000,
   });
   const characters: Character[] = charactersData?.items || [];
