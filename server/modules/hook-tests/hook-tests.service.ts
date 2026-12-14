@@ -399,7 +399,11 @@ export class HookTestsService implements OnModuleInit {
     const page = query.page ?? 1;
     const pageSize = Math.min(query.pageSize ?? 20, 100);
 
-    const conditions = [sql`(${hookTests.createdBy}).user_id = ${userId}`];
+    // createdBy 为 varchar(JSON 字符串)，原 `(col).user_id` 写法在 varchar 上非法导致 500；
+    // 改为按 JSON 提取，非 JSON 时退回整串比较。
+    const conditions = [
+      sql`coalesce(nullif((${hookTests.createdBy})::jsonb ->> 'user_id', ''), ${hookTests.createdBy}) = ${userId}`,
+    ];
     if (query.status) conditions.push(eq(hookTests.status, query.status));
     if (query.productCode) {
       conditions.push(eq(hookTests.productCode, query.productCode));

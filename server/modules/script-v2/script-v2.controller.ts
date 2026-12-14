@@ -110,7 +110,8 @@ export class ScriptV2Controller {
     @Headers('x-batch-key') key: string,
     @Body() body: { scriptId?: string },
   ) {
-    this.assertBatchKey(key);
+    // 内部批量调用携带 key 时校验；管理端页面调用无 key，由登录态约束
+    if (key !== undefined && String(key).length > 0) this.assertBatchKey(key);
     return this.legacyRegenService.rescoreOne(String(body?.scriptId ?? ''));
   }
 
@@ -124,8 +125,10 @@ export class ScriptV2Controller {
   /** 4. 详情 */
   @NeedLogin()
   @Get(':id')
-  detail(@Param('id') id: string) {
-    return this.service.detail(id);
+  async detail(@Param('id') id: string) {
+    const item = await this.service.detail(id);
+    const shots = (await this.service.listShots(id)).items;
+    return { ...item, shots };
   }
 
   /** 5. 更新主表（17 个白名单字段） */
