@@ -18,6 +18,10 @@ import {
   type ProductImageItem,
 } from '@client/src/api/products-v2';
 
+/**
+ * P-03 产品详情：按 12/09 定稿的 19 项落列，其中「视觉冲击评分」按 12/14 指令删除，
+ * 现为 18 项可编辑 + 产品图子表（7 列）。不设状态、不做到手价与毛利。
+ */
 interface FormState {
   productName: string;
   categoryCode: string;
@@ -31,40 +35,45 @@ interface FormState {
   sp5Scene: string;
   forbidden: string;
   material: string;
-  videoScore: number;
-  visualScore: number;
+  specText: string;
+  functionDesc: string;
+  sceneText: string;
+  usageText: string;
+  styleTags: string;
+  hookType: string;
   costPrice: string;
-  salePrice: string;
-  status: string;
+  videoScore: number | null;
 }
 
 const toForm = (p: ProductV2Detail): FormState => ({
-  productName: p.productName,
-  categoryCode: p.categoryCode,
-  description: p.description,
-  audience: p.audience,
-  painPoint: p.painPoint,
-  sp1Core: p.sellingPoints[0] ?? '',
-  sp2Function: p.sellingPoints[1] ?? '',
-  sp3Compare: p.sellingPoints[2] ?? '',
-  sp4Detail: p.sellingPoints[3] ?? '',
-  sp5Scene: p.sellingPoints[4] ?? '',
-  forbidden: p.forbidden,
+  productName: p.productName ?? '',
+  categoryCode: p.categoryCode ?? '',
+  description: p.description ?? '',
+  audience: p.audience ?? '',
+  painPoint: p.painPoint ?? '',
+  sp1Core: p.sp1Core ?? p.sellingPoints?.[0] ?? '',
+  sp2Function: p.sp2Function ?? p.sellingPoints?.[1] ?? '',
+  sp3Compare: p.sp3Compare ?? p.sellingPoints?.[2] ?? '',
+  sp4Detail: p.sp4Detail ?? p.sellingPoints?.[3] ?? '',
+  sp5Scene: p.sp5Scene ?? p.sellingPoints?.[4] ?? '',
+  forbidden: p.forbidden ?? '',
   material: p.material ?? '',
-  videoScore: p.videoScore,
-  visualScore: p.visualScore,
-  costPrice: p.costPrice === null ? '' : String(p.costPrice),
-  salePrice: p.salePrice === null || p.salePrice === undefined ? '' : String(p.salePrice),
-  status: p.status,
+  specText: p.specText ?? '',
+  functionDesc: p.functionDesc ?? '',
+  sceneText: p.sceneText ?? '',
+  usageText: p.usageText ?? '',
+  styleTags: (p.styleTags ?? []).join('、'),
+  hookType: p.hookType ?? '',
+  costPrice: p.costPrice === null || p.costPrice === undefined ? '' : String(p.costPrice),
+  videoScore: p.videoScore === null || p.videoScore === undefined ? null : Number(p.videoScore),
 });
 
 const Field: React.FC<{
   label: string;
-  value: string | number;
+  value: string;
   onChange: (v: string) => void;
   hint?: string;
   type?: string;
-  rows?: number;
 }> = ({ label, value, onChange, hint, type = 'text' }) => (
   <div>
     <label className="text-xs text-muted-foreground">{label}</label>
@@ -74,6 +83,64 @@ const Field: React.FC<{
       onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
       className="mt-1 h-8 text-xs"
     />
+    {hint && <p className="text-[11px] text-muted-foreground/70 mt-0.5">{hint}</p>}
+  </div>
+);
+
+const TextArea: React.FC<{
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  rows?: number;
+  hint?: string;
+}> = ({ label, value, onChange, rows = 3, hint }) => (
+  <div>
+    <label className="text-xs text-muted-foreground">{label}</label>
+    <textarea
+      value={value}
+      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)}
+      rows={rows}
+      className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-xs"
+    />
+    {hint && <p className="text-[11px] text-muted-foreground/70 mt-0.5">{hint}</p>}
+  </div>
+);
+
+/** 1–5 分可编辑控件（可空；默认 3） */
+const ScorePicker: React.FC<{
+  label: string;
+  value: number | null;
+  onChange: (v: number | null) => void;
+  hint?: string;
+}> = ({ label, value, onChange, hint }) => (
+  <div>
+    <label className="text-xs text-muted-foreground">{label}</label>
+    <div className="mt-1 flex items-center gap-1">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          onClick={() => onChange(n)}
+          aria-label={`评 ${n} 分`}
+          className={`h-8 w-8 rounded border text-xs tabular-nums transition-colors ${
+            value === n
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-input bg-background text-muted-foreground hover:border-primary'
+          }`}
+        >
+          {n}
+        </button>
+      ))}
+      <button
+        type="button"
+        onClick={() => onChange(null)}
+        className={`ml-2 h-8 rounded border px-2 text-[11px] ${
+          value === null ? 'border-primary text-primary' : 'border-input text-muted-foreground'
+        }`}
+      >
+        空
+      </button>
+    </div>
     {hint && <p className="text-[11px] text-muted-foreground/70 mt-0.5">{hint}</p>}
   </div>
 );
@@ -131,11 +198,17 @@ const ProductDetailPage: React.FC = () => {
         sp5Scene: form.sp5Scene,
         forbidden: form.forbidden,
         material: form.material,
-        videoScore: Number(form.videoScore),
-        visualScore: Number(form.visualScore),
+        specText: form.specText,
+        functionDesc: form.functionDesc,
+        sceneText: form.sceneText,
+        usageText: form.usageText,
+        styleTags: form.styleTags
+          .split(/[、,;，；|/]+/)
+          .map((t) => t.trim())
+          .filter((t) => t.length > 0),
+        hookType: form.hookType,
         costPrice: form.costPrice === '' ? null : Number(form.costPrice),
-        salePrice: form.salePrice === '' ? null : Number(form.salePrice),
-        status: form.status,
+        videoScore: form.videoScore,
       });
       setProduct(updated);
       setForm(toForm(updated));
@@ -228,10 +301,8 @@ const ProductDetailPage: React.FC = () => {
       />
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <Tag color="blue">状态 {product.status}</Tag>
-        <Tag color="green">视频分 {product.videoScore}</Tag>
-        <Tag color="yellow">视觉分 {product.visualScore}</Tag>
-        <Tag color="gray">图片 {images.length} 张</Tag>
+        <Tag color="green">潜力评分 {form.videoScore === null ? '空' : form.videoScore}</Tag>
+        <Tag color="gray">产品图 {images.length} 张</Tag>
         {dirty && <Tag color="red">有未保存修改</Tag>}
       </div>
 
@@ -240,34 +311,66 @@ const ProductDetailPage: React.FC = () => {
           <CardTitle className="text-base">基础信息</CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <Field label="产品名称" value={form.productName} onChange={(v) => set('productName', v)} />
-          <Field label="类目编码" value={form.categoryCode} onChange={(v) => set('categoryCode', v)} />
-          <Field label="状态" value={form.status} onChange={(v) => set('status', v)} hint="active / draft / offline" />
-          <Field label="人群" value={form.audience} onChange={(v) => set('audience', v)} />
-          <Field label="痛点" value={form.painPoint} onChange={(v) => set('painPoint', v)} />
+          <Field label="品名" value={form.productName} onChange={(v) => set('productName', v)} />
+          <Field label="类目" value={form.categoryCode} onChange={(v) => set('categoryCode', v)} />
+          <Field label="成本（元）" value={form.costPrice} onChange={(v) => set('costPrice', v)} type="number" />
+          <Field label="目标人群" value={form.audience} onChange={(v) => set('audience', v)} />
+          <Field label="人群痛点" value={form.painPoint} onChange={(v) => set('painPoint', v)} />
           <Field label="材质" value={form.material} onChange={(v) => set('material', v)} />
-          <Field label="成本价" value={form.costPrice} onChange={(v) => set('costPrice', v)} type="number" />
-          <Field label="售价" value={form.salePrice} onChange={(v) => set('salePrice', v)} type="number" />
           <Field
-            label="视频评分（0-10）"
+            label="尺寸/规格/重量"
+            value={form.specText}
+            onChange={(v) => set('specText', v)}
+            hint="尺码、规格、克重写在同一字段"
+          />
+          <Field
+            label="功能"
+            value={form.functionDesc}
+            onChange={(v) => set('functionDesc', v)}
+            hint="产品起什么作用；与卖点②（对外那句话）不写重"
+          />
+          <Field
+            label="推荐场景"
+            value={form.sceneText}
+            onChange={(v) => set('sceneText', v)}
+            hint="家居 / 卧室 / 试衣间 / 街拍"
+          />
+          <Field
+            label="钩子类型"
+            value={form.hookType}
+            onChange={(v) => set('hookType', v)}
+            hint="效果展示开场 / 痛点开场 / 对比开场"
+          />
+          <Field
+            label="风格标签"
+            value={form.styleTags}
+            onChange={(v) => set('styleTags', v)}
+            hint="多个用「、」分隔，如 轻奢、日常"
+          />
+          <ScorePicker
+            label="短视频潜力评分（1–5）"
             value={form.videoScore}
-            onChange={(v) => set('videoScore', v)}
-            type="number"
+            onChange={(v) => setForm((prev) => (prev ? { ...prev, videoScore: v } : prev))}
+            hint="越高越适合拍视频；可留空"
           />
           <div className="md:col-span-3">
-            <label className="text-xs text-muted-foreground">产品描述</label>
-            <textarea
-              value={form.description}
-              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => set('description', e.target.value)}
-              className="mt-1 w-full min-h-[64px] rounded-md border border-input bg-background px-3 py-2 text-xs"
+            <TextArea
+              label="使用方法"
+              value={form.usageText}
+              onChange={(v) => set('usageText', v)}
+              hint="怎么穿、怎么用"
             />
           </div>
           <div className="md:col-span-3">
-            <label className="text-xs text-muted-foreground">禁用词</label>
-            <textarea
+            <TextArea label="产品描述" value={form.description} onChange={(v) => set('description', v)} />
+          </div>
+          <div className="md:col-span-3">
+            <TextArea
+              label="禁忌事项"
               value={form.forbidden}
-              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => set('forbidden', e.target.value)}
-              className="mt-1 w-full min-h-[48px] rounded-md border border-input bg-background px-3 py-2 text-xs"
+              onChange={(v) => set('forbidden', v)}
+              rows={2}
+              hint="不能出现什么，写入负面提示词"
             />
           </div>
         </CardContent>
@@ -278,11 +381,11 @@ const ProductDetailPage: React.FC = () => {
           <CardTitle className="text-base">五档卖点</CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <Field label="S1 核心卖点" value={form.sp1Core} onChange={(v) => set('sp1Core', v)} />
-          <Field label="S2 功能卖点" value={form.sp2Function} onChange={(v) => set('sp2Function', v)} />
-          <Field label="S3 对比卖点" value={form.sp3Compare} onChange={(v) => set('sp3Compare', v)} />
-          <Field label="S4 细节卖点" value={form.sp4Detail} onChange={(v) => set('sp4Detail', v)} />
-          <Field label="S5 场景卖点" value={form.sp5Scene} onChange={(v) => set('sp5Scene', v)} />
+          <Field label="① 核心卖点" value={form.sp1Core} onChange={(v) => set('sp1Core', v)} />
+          <Field label="② 功能卖点" value={form.sp2Function} onChange={(v) => set('sp2Function', v)} />
+          <Field label="③ 对比卖点" value={form.sp3Compare} onChange={(v) => set('sp3Compare', v)} />
+          <Field label="④ 细节卖点" value={form.sp4Detail} onChange={(v) => set('sp4Detail', v)} />
+          <Field label="⑤ 场景卖点" value={form.sp5Scene} onChange={(v) => set('sp5Scene', v)} />
         </CardContent>
       </Card>
 

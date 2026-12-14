@@ -9,14 +9,23 @@ export interface ProductV2Item {
   description: string;
   audience: string;
   painPoint: string;
+  sp1Core: string;
+  sp2Function: string;
+  sp3Compare: string;
+  sp4Detail: string;
+  sp5Scene: string;
   sellingPoints: string[];
   forbidden: string;
   material: string | null;
-  videoScore: number;
-  visualScore: number;
+  specText: string | null;
+  functionDesc: string | null;
+  sceneText: string | null;
+  usageText: string | null;
+  styleTags: string[];
+  videoScore: number | null;
+  hookType: string | null;
   costPrice: number | null;
   imageCount: number | null;
-  status: string;
   createdAt: string;
 }
 
@@ -29,7 +38,6 @@ export interface ProductImageItem {
 
 export interface ProductV2Detail extends ProductV2Item {
   images: Array<{ id: string; url: string; isMain: boolean }>;
-  salePrice?: number | null;
 }
 
 export async function listProductsV2(params: {

@@ -11,17 +11,39 @@ export interface ProductV2Item {
   description: string;
   audience: string;
   painPoint: string;
+  sp1Core: string;
+  sp2Function: string;
+  sp3Compare: string;
+  sp4Detail: string;
+  sp5Scene: string;
   sellingPoints: string[];
   forbidden: string;
   material: string | null;
-  videoScore: number;
-  visualScore: number;
+  specText: string | null;
+  functionDesc: string | null;
+  sceneText: string | null;
+  usageText: string | null;
+  styleTags: string[];
+  videoScore: number | null;
+  hookType: string | null;
   costPrice: number | null;
-  salePrice: number | null;
-  grossMargin: number | null;
   imageCount: number | null;
-  status: string;
   createdAt: string;
+}
+
+/** 评分口径：1–5，空值允许；非法值直接报错，不做静默兜底 */
+function toScore(v: unknown): number | null {
+  if (v === undefined || v === null || String(v).trim() === '') return null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 1 || n > 5) throw new BadRequestException('短视频潜力评分需在 1-5 之间');
+  return Math.round(n);
+}
+
+/** 风格标签：数组或「、,;／」分隔的字符串，去空去重 */
+function toStringArray(v: unknown): string[] {
+  if (v === undefined || v === null) return [];
+  const raw = Array.isArray(v) ? v.map((x) => String(x)) : String(v).split(/[、,;，；|/]+/);
+  return Array.from(new Set(raw.map((x) => x.trim()).filter((x) => x.length > 0)));
 }
 
 @Injectable()
@@ -38,18 +60,25 @@ export class ProductsV2Service {
       description: row.description,
       audience: row.audience,
       painPoint: row.painPoint,
+      sp1Core: row.sp1Core,
+      sp2Function: row.sp2Function,
+      sp3Compare: row.sp3Compare,
+      sp4Detail: row.sp4Detail,
+      sp5Scene: row.sp5Scene,
       sellingPoints: [row.sp1Core, row.sp2Function, row.sp3Compare, row.sp4Detail, row.sp5Scene].filter(
         (x) => x && x.length > 0,
       ),
       forbidden: row.forbidden,
       material: row.material,
+      specText: row.specText,
+      functionDesc: row.functionDesc,
+      sceneText: row.sceneText,
+      usageText: row.usageText,
+      styleTags: row.styleTags ?? [],
       videoScore: row.videoScore,
-      visualScore: row.visualScore,
+      hookType: row.hookType,
       costPrice: row.costPrice ? Number(row.costPrice) : null,
-      salePrice: row.salePrice ? Number(row.salePrice) : null,
-      grossMargin: row.grossMargin ? Number(row.grossMargin) : null,
       imageCount: row.imageCount,
-      status: row.status,
       createdAt: row.createdAt.toISOString(),
     };
   }
@@ -127,11 +156,14 @@ export class ProductsV2Service {
       sp5Scene: string;
       forbidden: string;
       material: string;
-      videoScore: number;
-      visualScore: number;
+      specText: string;
+      functionDesc: string;
+      sceneText: string;
+      usageText: string;
+      styleTags: string[];
+      videoScore: number | null;
+      hookType: string;
       costPrice: number | null;
-      salePrice: number | null;
-      status: string;
     }>,
   ) {
     const [row] = await this.db
@@ -143,7 +175,8 @@ export class ProductsV2Service {
 
     const textFields = [
       'productName','categoryCode','description','audience','painPoint',
-      'sp1Core','sp2Function','sp3Compare','sp4Detail','sp5Scene','forbidden','material','status',
+      'sp1Core','sp2Function','sp3Compare','sp4Detail','sp5Scene','forbidden','material',
+      'specText','functionDesc','sceneText','usageText','hookType',
     ] as const;
     const update: Record<string, unknown> = {};
     for (const f of textFields) {
@@ -153,30 +186,23 @@ export class ProductsV2Service {
         update[f] = v;
       }
     }
-    for (const f of ['videoScore', 'visualScore'] as const) {
-      const v = patch[f];
-      if (v !== undefined) {
+    if (patch.styleTags !== undefined) {
+      const v = patch.styleTags;
+      if (!Array.isArray(v)) throw new BadRequestException('styleTags 必须是数组');
+      update.styleTags = v.map((t) => String(t).trim()).filter((t) => t.length > 0);
+    }
+    if (patch.videoScore !== undefined) {
+      const v = patch.videoScore;
+      if (v === null || (v as unknown) === '') update.videoScore = null;
+      else {
         const n = Number(v);
-        if (!Number.isFinite(n) || n < 0 || n > 10) throw new BadRequestException(`${f} 需在 0-10 之间`);
-        update[f] = Math.round(n);
+        if (!Number.isFinite(n) || n < 1 || n > 5) throw new BadRequestException('短视频潜力评分需在 1-5 之间');
+        update.videoScore = Math.round(n);
       }
     }
-    for (const f of ['costPrice', 'salePrice'] as const) {
-      const v = patch[f];
-      if (v === undefined) continue;
-      update[f] = v === null || (v as unknown) === '' ? null : String(Number(v));
-    }
-    if (patch.costPrice !== undefined || patch.salePrice !== undefined) {
-      const cost = patch.costPrice !== undefined ? Number(patch.costPrice) : Number(
-        (await this.db.select({ c: product.costPrice }).from(product).where(eq(product.sku, sku)).limit(1))[0]?.c ?? 0,
-      );
-      const sale = patch.salePrice !== undefined ? Number(patch.salePrice) : Number(
-        (await this.db.select({ p: product.salePrice }).from(product).where(eq(product.sku, sku)).limit(1))[0]?.p ?? 0,
-      );
-      if (Number.isFinite(cost) && Number.isFinite(sale) && sale > 0) {
-        update.grossProfit = String((sale - cost).toFixed(3));
-        update.grossMargin = String((((sale - cost) / sale) * 100).toFixed(2));
-      }
+    if (patch.costPrice !== undefined) {
+      const v = patch.costPrice;
+      update.costPrice = v === null || (v as unknown) === '' ? null : String(Number(v));
     }
     if (Object.keys(update).length === 0) throw new BadRequestException('没有可更新的字段');
     await this.db.update(product).set(update).where(eq(product.sku, sku));
@@ -208,10 +234,17 @@ export class ProductsV2Service {
       sp5Scene: str('sp5Scene'),
       forbidden: str('forbidden'),
       material: str('material') || null,
-      videoScore: 0,
-      visualScore: 0,
+      specText: str('specText') || null,
+      functionDesc: str('functionDesc') || null,
+      sceneText: str('sceneText') || null,
+      usageText: str('usageText') || null,
+      styleTags: toStringArray(body?.styleTags),
+      videoScore: toScore(body?.videoScore),
+      hookType: str('hookType') || null,
+      costPrice: body?.costPrice !== undefined && body?.costPrice !== null && String(body.costPrice) !== ''
+        ? String(Number(body.costPrice))
+        : null,
       imageCount: 0,
-      status: str('status') || 'draft',
       createdAt: new Date(),
       isDeleted: false,
     });
@@ -320,9 +353,22 @@ export class ProductsV2Service {
           sp3Compare: pick(r, ['sp3Compare', 'S3', '对比卖点']),
           sp4Detail: pick(r, ['sp4Detail', 'S4', '细节卖点']),
           sp5Scene: pick(r, ['sp5Scene', 'S5', '场景卖点']),
-          forbidden: pick(r, ['forbidden', '禁用词']),
+          forbidden: pick(r, ['forbidden', '禁用词', '禁忌事项']),
           material: pick(r, ['material', '材质']),
+          specText: pick(r, ['specText', '尺寸规格', '尺寸/规格/重量', '尺寸']),
+          functionDesc: pick(r, ['functionDesc', '功能']),
+          sceneText: pick(r, ['sceneText', '推荐场景']),
+          usageText: pick(r, ['usageText', '使用方法']),
+          hookType: pick(r, ['hookType', '钩子类型']),
         };
+        const styleTags = pick(r, ['styleTags', '风格标签'])
+          .split(/[、,;，；|/]+/)
+          .map((t) => t.trim())
+          .filter((t) => t.length > 0);
+        const scoreRaw = pick(r, ['videoScore', '短视频潜力评分', '潜力评分']);
+        const videoScore = scoreRaw === '' ? null : toScore(scoreRaw);
+        const costRaw = pick(r, ['costPrice', '成本', '成本价']);
+        const costPrice = costRaw === '' ? null : String(Number(costRaw));
         const [exist] = await this.db
           .select({ sku: product.sku })
           .from(product)
@@ -332,6 +378,9 @@ export class ProductsV2Service {
         if (exist) {
           const update: Record<string, unknown> = {};
           for (const [k, v] of Object.entries(values)) if (v !== '') update[k] = v;
+          if (styleTags.length > 0) update.styleTags = styleTags;
+          if (videoScore !== null) update.videoScore = videoScore;
+          if (costPrice !== null) update.costPrice = costPrice;
           if (Object.keys(update).length > 0) {
             await this.db.update(product).set(update).where(eq(product.sku, sku));
           }
@@ -351,10 +400,15 @@ export class ProductsV2Service {
             sp5Scene: values.sp5Scene,
             forbidden: values.forbidden,
             material: values.material || null,
-            videoScore: 0,
-            visualScore: 0,
+            specText: values.specText || null,
+            functionDesc: values.functionDesc || null,
+            sceneText: values.sceneText || null,
+            usageText: values.usageText || null,
+            styleTags,
+            videoScore,
+            hookType: values.hookType || null,
+            costPrice,
             imageCount: 0,
-            status: 'draft',
             createdAt: new Date(),
             isDeleted: false,
           });
