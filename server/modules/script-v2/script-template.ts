@@ -56,11 +56,10 @@ export const SCRIPT_TEMPLATE: {
     {
       key: 'fixed',
       title: '一、固定参数（生成前要定死的）',
-      intro: '每次生成前先定死这 13 项，生成过程中不允许漂移；SKU 留空表示类目通用脚本。',
+      intro: '每次生成前先定死这 12 项，生成过程中不允许漂移；脚本一律按产品生成，选产品即带出类目，不存在类目通用脚本。',
       columns: ['参数', '字段名', '取值要求'],
       items: [
-        { label: '类目', field: 'category_code', rule: '取类目表编码，必须存在' },
-        { label: 'SKU', field: 'sku', rule: '可空；空＝类目通用脚本' },
+        { label: '产品（带出类目）', field: 'sku → category_code', rule: '必填，取在售产品 SKU；类目由产品行派生写入，不手填、不可改' },
         { label: '国家', field: 'country_code', rule: '本条脚本服务的唯一国家' },
         { label: '语言', field: 'lang_code', rule: '该国目标语言；本地语言口播必须用该语言' },
         { label: '人物', field: 'char_id / char_desc', rule: '人物编号或人物描述，二者至少填一个；写库只存 char_id' },

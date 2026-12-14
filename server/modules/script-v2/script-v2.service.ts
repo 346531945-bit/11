@@ -7,12 +7,13 @@ import {
   char,
   country,
   lang,
+  product,
   script,
   script_shot as scriptShot,
 } from '@server/database/schema_spec';
 
 export const SCRIPT_STATUS_OPTIONS = ['草稿', '生成中', '已完成', '失败', '已投产'] as const;
-export const SCRIPT_SOURCE_OPTIONS = ['人工', 'AI生成', '爆款复刻', '裂变'] as const;
+export const SCRIPT_SOURCE_OPTIONS = ['人工', 'AI生成', 'AI重生', '爆款复刻', '裂变'] as const;
 export const HOOK_TYPE_OPTIONS = [
   '效果展示',
   '痛点',
@@ -161,7 +162,7 @@ export class ScriptV2Service {
 
   private assertSource(v: string) {
     if (!SCRIPT_SOURCE_OPTIONS.includes(v as (typeof SCRIPT_SOURCE_OPTIONS)[number])) {
-      throw new BadRequestException('source 取值不合法，只能是：人工/AI生成/爆款复刻/裂变');
+      throw new BadRequestException('source 取值不合法，只能是：人工/AI生成/AI重生/爆款复刻/裂变');
     }
     return v;
   }
@@ -215,6 +216,29 @@ export class ScriptV2Service {
   }
 
   /** 主表合一校验：国家/语言/人物或人物描述/BGM/钩子/语速/质量分 */
+
+  /**
+   * 脚本必须绑定在售产品（app.product）：sku 必填、必须存在且未软删；
+   * 类目一律由产品派生，入参与产品不一致直接 400，避免两边打架。
+   */
+  private async resolveProductForSku(sku: string, inputCategoryCode?: string) {
+    const code = (sku ?? '').trim();
+    if (!code) throw new BadRequestException('产品 SKU 不能为空（脚本按产品生成，不存在类目通用脚本）');
+    const [row] = await this.db
+      .select({ sku: product.sku, categoryCode: product.categoryCode, productName: product.productName })
+      .from(product)
+      .where(and(eq(product.sku, code), eq(product.isDeleted, false)))
+      .limit(1);
+    if (!row) throw new BadRequestException(`产品不存在或已下架：${code}`);
+    const want = (inputCategoryCode ?? '').trim();
+    if (want && want !== row.categoryCode) {
+      throw new BadRequestException(
+        `脚本类目与产品不一致：产品 ${code} 属于「${row.categoryCode}」，入参为「${want}」；类目由产品带出，不可手改`,
+      );
+    }
+    return row;
+  }
+
   private async validateMain(input: {
     charId: string | null;
     charDesc: string | null;
@@ -354,8 +378,8 @@ export class ScriptV2Service {
 
     const title = str('title');
     if (!title) throw new BadRequestException('标题不能为空');
-    const categoryCode = str('categoryCode');
-    if (!categoryCode) throw new BadRequestException('类目不能为空');
+    const productRow = await this.resolveProductForSku(str('sku'), str('categoryCode'));
+    const categoryCode = productRow.categoryCode;
     const countryCode = str('countryCode');
     const langCode = str('langCode');
     const voiceCode = str('voiceCode');
@@ -403,7 +427,7 @@ export class ScriptV2Service {
       qualityScore,
       title,
       categoryCode,
-      sku: nullable('sku'),
+      sku: productRow.sku,
       refVideoUrl: nullable('refVideoUrl'),
       countryCode,
       langCode,
@@ -461,6 +485,19 @@ export class ScriptV2Service {
       }
       if (typeof v !== 'string') throw new BadRequestException(`${f} 必须是字符串`);
       update[f] = v.trim();
+    }
+    // sku 变更 → 类目随产品同步；不允许手工把类目改成与产品不一致
+    if (update.sku !== undefined || update.categoryCode !== undefined) {
+      const nextSku = (update.sku !== undefined ? update.sku : current.sku) as string | null | undefined;
+      if (!nextSku || !String(nextSku).trim()) {
+        throw new BadRequestException('产品 SKU 不能为空（脚本按产品生成，不存在类目通用脚本）');
+      }
+      const productRow = await this.resolveProductForSku(
+        String(nextSku),
+        update.categoryCode !== undefined ? String(update.categoryCode) : undefined,
+      );
+      update.sku = productRow.sku;
+      update.categoryCode = productRow.categoryCode;
     }
     if (patch.source !== undefined) update.source = this.assertSource(String(patch.source).trim());
     if (patch.status !== undefined) update.status = this.assertStatus(String(patch.status).trim());

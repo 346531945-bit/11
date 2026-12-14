@@ -42,6 +42,7 @@ import {
   type ScriptV2,
 } from '@client/src/api/script-v2';
 import { getApiErrorMessage } from '@client/src/lib/api-error';
+import { listProductsV2 } from '@client/src/api/products-v2';
 import TemplatePanel from '@client/src/pages/script-v2/TemplatePanel';
 import ScriptExpandedPanel from '@client/src/pages/script-v2/ScriptExpandedPanel';
 import {
@@ -62,6 +63,7 @@ interface AppliedFilters {
   countryCode: string;
   langCode: string;
   categoryCode: string;
+  sku: string;
 }
 
 const EMPTY_FILTERS: AppliedFilters = {
@@ -71,6 +73,7 @@ const EMPTY_FILTERS: AppliedFilters = {
   countryCode: '',
   langCode: '',
   categoryCode: '',
+  sku: '',
 };
 
 interface CreateForm {
@@ -112,6 +115,7 @@ const ScriptV2ListPage: React.FC = () => {
   const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(false);
   const [meta, setMeta] = useState<ScriptMeta | null>(null);
+  const [products, setProducts] = useState<Array<{ sku: string; productName: string; categoryCode: string; imageCount?: number }>>([]);
 
   const [keywordDraft, setKeywordDraft] = useState('');
   const [applied, setApplied] = useState<AppliedFilters>(EMPTY_FILTERS);
@@ -123,6 +127,16 @@ const ScriptV2ListPage: React.FC = () => {
   const [creating, setCreating] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ScriptV2 | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    void listProductsV2({ page: 1, pageSize: 200 })
+      .then((res) => setProducts((res.items ?? []).map((it) => ({
+        sku: it.sku,
+        productName: it.productName,
+        categoryCode: it.categoryCode,
+      }))))
+      .catch(() => setProducts([]));
+  }, []);
 
   useEffect(() => {
     void getScriptMetaV2()
@@ -144,6 +158,7 @@ const ScriptV2ListPage: React.FC = () => {
         countryCode: applied.countryCode || undefined,
         langCode: applied.langCode || undefined,
         categoryCode: applied.categoryCode || undefined,
+        sku: applied.sku || undefined,
       });
       setItems(res.items ?? []);
       setTotal(res.total ?? 0);
@@ -158,6 +173,9 @@ const ScriptV2ListPage: React.FC = () => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, pageSize, applied]);
+
+  const productNameOf = (sku: string) =>
+    products.find((p) => p.sku === sku)?.productName ?? sku;
 
   const patchApplied = (patch: Partial<AppliedFilters>) => {
     setApplied((prev) => ({ ...prev, ...patch }));
@@ -193,8 +211,8 @@ const ScriptV2ListPage: React.FC = () => {
       toast.error('标题必填');
       return;
     }
-    if (!createForm.categoryCode) {
-      toast.error('类目必选');
+    if (!createForm.sku) {
+      toast.error('产品必选（脚本按产品生成）');
       return;
     }
     if (!createForm.countryCode) {
@@ -226,7 +244,7 @@ const ScriptV2ListPage: React.FC = () => {
       const created = await createScriptV2({
         title: createForm.title.trim(),
         categoryCode: createForm.categoryCode,
-        sku: createForm.sku.trim() || null,
+        sku: createForm.sku.trim(),
         countryCode: createForm.countryCode,
         langCode: createForm.langCode,
         voiceCode: createForm.voiceCode.trim(),
@@ -427,6 +445,22 @@ const ScriptV2ListPage: React.FC = () => {
           </SelectContent>
         </Select>
         <Select
+          value={applied.sku}
+          onValueChange={(v: string) => patchApplied({ sku: v })}
+        >
+          <SelectTrigger className="h-8 w-44 text-xs">
+            <SelectValue placeholder="全部产品" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">全部产品</SelectItem>
+            {products.map((o) => (
+              <SelectItem key={o.sku} value={o.sku}>
+                {o.productName}（{o.sku}）
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
           value={String(pageSize)}
           onValueChange={(v: string) => {
             setPageSize(Number(v));
@@ -459,7 +493,7 @@ const ScriptV2ListPage: React.FC = () => {
                 <th className="text-left py-2 pr-3 font-medium">脚本编号</th>
                 <th className="text-left py-2 pr-3 font-medium min-w-[160px]">标题</th>
                 <th className="text-left py-2 pr-3 font-medium">类目</th>
-                <th className="text-left py-2 pr-3 font-medium">SKU</th>
+                <th className="text-left py-2 pr-3 font-medium min-w-[180px]">产品</th>
                 <th className="text-left py-2 pr-3 font-medium">国家</th>
                 <th className="text-left py-2 pr-3 font-medium">语言</th>
                 <th className="text-left py-2 pr-3 font-medium">钩子类型</th>
@@ -501,7 +535,16 @@ const ScriptV2ListPage: React.FC = () => {
                   </td>
                   <td className="py-1.5 pr-3 font-medium">{item.title || '--'}</td>
                   <td className="py-1.5 pr-3">{item.categoryCode || '--'}</td>
-                  <td className="py-1.5 pr-3">{item.sku ?? '--'}</td>
+                  <td className="py-1.5 pr-3">
+                    {item.sku ? (
+                      <div className="leading-tight">
+                        <div className="font-medium">{productNameOf(item.sku)}</div>
+                        <div className="text-[10px] text-muted-foreground font-mono">{item.sku}</div>
+                      </div>
+                    ) : (
+                      '--'
+                    )}
+                  </td>
                   <td className="py-1.5 pr-3">{item.countryCode || '--'}</td>
                   <td className="py-1.5 pr-3">{item.langCode || '--'}</td>
                   <td className="py-1.5 pr-3">{item.hookType || '--'}</td>
@@ -632,38 +675,35 @@ const ScriptV2ListPage: React.FC = () => {
                 className="h-8 text-xs"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1.5">
-                  类目 <span className="text-destructive">*</span>
-                </label>
-                <Select
-                  value={createForm.categoryCode}
-                  onValueChange={(v: string) => setCreateForm((f) => ({ ...f, categoryCode: v }))}
-                >
-                  <SelectTrigger className="h-8 text-xs">
-                    <SelectValue placeholder="选择类目" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categoryOptions.map((o) => (
-                      <SelectItem key={optionValue(o)} value={optionValue(o)}>
-                        {optionLabel(o)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1.5">适用产品 SKU</label>
-                <Input
-                  value={createForm.sku}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setCreateForm((f) => ({ ...f, sku: e.target.value }))
-                  }
-                  placeholder="SKU（空 = 类目通用脚本）"
-                  className="h-8 text-xs"
-                />
-              </div>
+            <div>
+              <label className="block text-xs text-muted-foreground mb-1.5">
+                产品 <span className="text-destructive">*</span>
+              </label>
+              <Select
+                value={createForm.sku}
+                onValueChange={(v: string) => {
+                  const prod = products.find((x) => x.sku === v);
+                  setCreateForm((f) => ({ ...f, sku: v, categoryCode: prod?.categoryCode ?? '' }));
+                }}
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue placeholder="选择产品（脚本按产品生成）" />
+                </SelectTrigger>
+                <SelectContent>
+                  {products.map((o) => (
+                    <SelectItem key={o.sku} value={o.sku}>
+                      {o.productName} · {o.categoryCode}（{o.sku}）
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="mt-1 text-[10px] text-muted-foreground">
+                类目由产品带出：
+                <span className="text-foreground font-medium">
+                  {createForm.categoryCode || '选择产品后自动填充'}
+                </span>
+                ，不可手改
+              </p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
