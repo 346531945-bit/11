@@ -10,6 +10,14 @@ export default defineConfig({
         __dirname,
         'client/src/selfhosted/AppContainer.tsx',
       ),
+      '@lark-apaas/client-toolkit/utils/getAxiosForBackend': path.resolve(
+        __dirname,
+        'client/src/selfhosted/http.ts',
+      ),
+      '@lark-apaas/client-toolkit/logger': path.resolve(
+        __dirname,
+        'client/src/selfhosted/logger.ts',
+      ),
     },
   },
   build: {
