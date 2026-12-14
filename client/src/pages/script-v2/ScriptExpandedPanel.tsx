@@ -40,6 +40,7 @@ const ScriptExpandedPanel: React.FC<ScriptExpandedPanelProps> = ({
   const [shots, setShots] = useState<ScriptShotV2[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [shotsError, setShotsError] = useState(false);
   const [acting, setActing] = useState(false);
 
   useEffect(() => {
@@ -47,16 +48,29 @@ const ScriptExpandedPanel: React.FC<ScriptExpandedPanelProps> = ({
     void (async () => {
       setLoading(true);
       setError(null);
+      setShotsError(false);
+      // 先取详情：详情接口已内联 shots，即使分镜接口异常也能渲染
+      let d: ScriptV2 | null = null;
       try {
-        const [d, s] = await Promise.all([
-          getScriptV2(scriptId),
-          getScriptShotsV2(scriptId),
-        ]);
-        if (cancelled) return;
-        setDetail(d);
-        setShots(s.items ?? []);
+        d = await getScriptV2(scriptId);
       } catch (err) {
-        if (!cancelled) setError(getApiErrorMessage(err, '加载脚本详情失败'));
+        if (!cancelled) {
+          setError(getApiErrorMessage(err, '加载脚本详情失败'));
+          setLoading(false);
+        }
+        return;
+      }
+      if (cancelled) return;
+      const inlineShots = ((d as unknown as { shots?: ScriptShotV2[] }).shots ?? []) as ScriptShotV2[];
+      setDetail(d);
+      setShots(inlineShots);
+      // 再独立拉分镜，失败只影响分镜区，不拖垮整块面板
+      try {
+        const s = await getScriptShotsV2(scriptId);
+        if (cancelled) return;
+        if ((s.items ?? []).length > 0) setShots(s.items);
+      } catch {
+        if (!cancelled && inlineShots.length === 0) setShotsError(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -278,7 +292,7 @@ const ScriptExpandedPanel: React.FC<ScriptExpandedPanelProps> = ({
                     {shots.length === 0 && (
                       <tr>
                         <td colSpan={15} className="py-8 text-center text-muted-foreground">
-                          暂无分镜
+                          {shotsError ? '分镜加载失败，请重试' : '暂无分镜'}
                         </td>
                       </tr>
                     )}
@@ -306,7 +320,9 @@ const ScriptExpandedPanel: React.FC<ScriptExpandedPanelProps> = ({
                     复制
                   </Button>
                 </div>
-                <p className="text-xs leading-6 break-all">{cnNarration || '—'}</p>
+                <p className="text-xs leading-6 break-all">
+                  {cnNarration || (shotsError ? '分镜加载失败，暂无中文母版' : '暂无中文母版口播')}
+                </p>
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1.5">

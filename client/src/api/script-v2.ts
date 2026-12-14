@@ -195,8 +195,16 @@ export async function forkScriptV2(id: string, payload: { title?: string }): Pro
 
 /** 10. 分镜列表 */
 export async function getScriptShotsV2(id: string): Promise<{ items: ScriptShotV2[]; total: number }> {
-  const res = await axiosForBackend.get(`/api/v2/scripts/${enc(id)}/shots`);
-  return res.data.items ?? res.data ?? { items: [], total: 0 };
+  const url = `/api/v2/scripts/${enc(id)}/shots`;
+  try {
+    const res = await axiosForBackend.get(url, { withCredentials: true });
+    return res.data?.items ?? res.data ?? { items: [], total: 0 };
+  } catch (err) {
+    // 一次重试：偶发网络/会话抖动时避免直接空表
+    const res = await axiosForBackend.get(url, { withCredentials: true });
+    void err;
+    return res.data?.items ?? res.data ?? { items: [], total: 0 };
+  }
 }
 
 /** 分镜整表保存载荷（系统列 script_id / char_count / is_deleted 由后端维护，不回传） */
