@@ -334,6 +334,24 @@ export class ScriptV2Service {
       return v === '' ? null : v;
     };
 
+    // 新建时同样执行分镜硬约束（此前只在校验 replaceShots，导致新建接口漏拦截）
+    const inlineShots = Array.isArray(body?.shots) ? (body.shots as Array<Record<string, unknown>>) : [];
+    if (inlineShots.length > 0) {
+      if (inlineShots.length < MIN_SHOT_COUNT) {
+        throw new BadRequestException(`分镜不能少于 ${MIN_SHOT_COUNT} 镜（当前 ${inlineShots.length} 镜）`);
+      }
+      inlineShots.forEach((row, i) => {
+        const no = Number(row?.shotNo ?? i + 1);
+        const dur = Number(row?.duration);
+        if (!Number.isFinite(dur) || dur <= 0) throw new BadRequestException(`第 ${no} 镜时长必须大于 0`);
+        if (dur > MAX_SHOT_DURATION) throw new BadRequestException(`第 ${no} 镜时长不能超过 ${MAX_SHOT_DURATION} 秒`);
+        const sticker = String(row?.stickerText ?? '').trim();
+        if (/[\s,，、;；]/.test(sticker)) {
+          throw new BadRequestException(`第 ${no} 镜贴纸只能一个关键词，不能含空格或逗号：${sticker}`);
+        }
+      });
+    }
+
     const title = str('title');
     if (!title) throw new BadRequestException('标题不能为空');
     const categoryCode = str('categoryCode');
