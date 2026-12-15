@@ -81,7 +81,9 @@ const toApiConfig = (p: ProviderDto, models: ModelDto[]): ApiConfig => ({
   ttsEndpoint: ep(p, 'tts', '/audio/speech'),
   asrEndpoint: ep(p, 'asr', '/audio/transcriptions'),
   modelsEndpoint: ep(p, 'models', '/models'),
-  modelSource: (models.length > 0 ? 'custom' : 'auto') as ModelSource,
+  // v2 侧模型清单统一来自 app.provider_model（可随时从服务商拉取 upsert），
+  // 因此一律按 'auto' 处理，保证「刷新模型」始终可用
+  modelSource: 'auto' as ModelSource,
   customModels: models.map(toCustomModel),
   priority: p.priority ?? 0,
   isEnabled: p.status !== 'disabled',
