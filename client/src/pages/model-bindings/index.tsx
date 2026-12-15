@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { RefreshCw, Save, KeyRound, Cpu } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { RefreshCw, Save, Info } from 'lucide-react';
 import PageHeader from '@client/src/components/ui/PageHeader';
-import Tag from '@client/src/components/ui/Tag';
 import { Card, CardContent, CardHeader, CardTitle } from '@client/src/components/ui/card';
 import { Button } from '@client/src/components/ui/button';
 import { Input } from '@client/src/components/ui/input';
@@ -20,7 +20,6 @@ import {
   getProviderModels,
   updateBinding,
   type BindingItem,
-  type ProviderItem,
   type ProviderModelItem,
 } from '@client/src/api/model-config-v2';
 
@@ -46,14 +45,7 @@ const CAP_LABELS: Record<string, string> = {
   rerank: '重排',
 };
 
-const STATUS_TAG: Record<string, 'green' | 'yellow' | 'gray'> = {
-  connected: 'green',
-  abnormal: 'yellow',
-  disabled: 'gray',
-};
-
 const ModelBindingsPage: React.FC = () => {
-  const [providers, setProviders] = useState<ProviderItem[]>([]);
   const [bindings, setBindings] = useState<BindingItem[]>([]);
   const [models, setModels] = useState<ModelOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,20 +57,21 @@ const ModelBindingsPage: React.FC = () => {
     setLoading(true);
     try {
       const [p, b] = await Promise.all([getProviders(), getBindings()]);
-      setProviders(p);
       setBindings(b);
       const modelLists = await Promise.all(
         p.map((x) => getProviderModels(x.providerCode).catch(() => [] as ProviderModelItem[])),
       );
       const flat: ModelOption[] = [];
       modelLists.forEach((list, idx) => {
-        list.forEach((m) => {
-          flat.push({ modelId: m.modelId, capability: m.capability, providerCode: p[idx].providerCode });
-        });
+        list
+          .filter((m) => ['true', 'active', 'available'].includes(String(m.available).toLowerCase()))
+          .forEach((m) => {
+            flat.push({ modelId: m.modelId, capability: m.capability, providerCode: p[idx].providerCode });
+          });
       });
       setModels(flat);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '加载模型配置失败');
+      toast.error(err instanceof Error ? err.message : '加载模型绑定失败');
     } finally {
       setLoading(false);
     }
@@ -142,7 +135,7 @@ const ModelBindingsPage: React.FC = () => {
   return (
     <div className="p-6 space-y-6">
       <PageHeader
-        title="模型绑定"
+        title="调用点绑定"
         description="按调用点独立配置主模型与备选链路，改完即时生效"
         action={
           <Button variant="outline" onClick={() => void load()} disabled={loading}>
@@ -152,42 +145,15 @@ const ModelBindingsPage: React.FC = () => {
         }
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {providers.map((p) => (
-          <Card key={p.providerCode}>
-            <CardHeader>
-              <div className="flex items-center gap-2 flex-wrap">
-                <CardTitle className="text-base">{p.displayName}</CardTitle>
-                <Tag color={STATUS_TAG[p.status] ?? 'gray'}>{p.status}</Tag>
-                <Tag color="yellow">优先级 {p.priority ?? '-'}</Tag>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-2 text-xs">
-              <div>
-                <span className="text-muted-foreground">Base URL</span>
-                <p className="font-mono truncate">{p.baseUrl || '-'}</p>
-              </div>
-              <div className="flex items-center gap-1">
-                <KeyRound className="h-3 w-3 text-muted-foreground" />
-                <span className="font-mono">{p.maskedKey || '未配置'}</span>
-                <span className="text-muted-foreground">/ {p.authType ?? '-'}</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <Cpu className="h-3 w-3 text-muted-foreground" />
-                <span>可用模型 {p.modelCount} 个</span>
-              </div>
-              {(p.capabilities ?? []).length > 0 && (
-                <div className="flex flex-wrap gap-1 pt-1">
-                  {(p.capabilities ?? []).map((c) => (
-                    <Tag key={c} color="blue">
-                      {CAP_LABELS[c] ?? c}
-                    </Tag>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        ))}
+      <div className="flex items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+        <Info className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
+        <span>
+          服务商的 API Key、Base URL、模型清单与连通性统一在
+          <Link to="/api" className="mx-1 text-primary underline underline-offset-2">
+            系统设置 → API授权
+          </Link>
+          维护；本页只负责「哪个调用点用哪个模型」。
+        </span>
       </div>
 
       <Card>

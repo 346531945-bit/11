@@ -1679,7 +1679,7 @@ const ApiAuthPage: React.FC = () => {
     <div className="p-6">
       <PageHeader
         title="API授权"
-        description="管理 AI 服务商配置与费用统计"
+        description="服务商唯一入口：新增/编辑/删除、API Key、模型清单、连通性测试、启停与余额"
         action={
           activeTab === 'providers' && (
             <Button onClick={handleAdd}>
