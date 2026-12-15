@@ -865,16 +865,47 @@ export class ApiConfigsService {
     return items.map((item) => ({ id: item.id, capabilityTypes: [] }));
   }
 
+  /**
+   * 灵境视频返回的不是标准 OpenAI /v1/models（实测为 {code,message,data} 信封，
+   * 且 code=401 时 HTTP 仍是 200）。这里兼容多种形状：
+   *   [ ... ]、{data:[...]}、{models:[...]}、{data:{models:[...]}}、{result:{...}}
+   * 鉴权失败或结构无法识别时抛出可读错误，由上层降级为已知模型。
+   */
   private parseLjvideoModels(body: unknown): Array<{ id: string; capabilityTypes: ModelCapability[] }> {
-    const typedBody = body as { code?: number; data?: Array<Record<string, unknown>> };
-    if (!typedBody || !Array.isArray(typedBody.data)) {
-      throw new BadRequestException('灵境视频模型列表响应格式不支持');
+    const pickList = (v: unknown): Array<Record<string, unknown>> | null => {
+      if (Array.isArray(v)) return v.filter((x) => x && typeof x === 'object') as Array<Record<string, unknown>>;
+      if (v && typeof v === 'object') {
+        const obj = v as Record<string, unknown>;
+        for (const key of ['data', 'models', 'items', 'list', 'result']) {
+          const found = pickList(obj[key]);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+
+    const envelope = (body ?? {}) as { code?: unknown; message?: unknown; msg?: unknown };
+    const envCode = envelope.code;
+    const envMsg = String(envelope.message ?? envelope.msg ?? '');
+    if (envCode !== undefined && envCode !== null && !Array.isArray(body)) {
+      const ok = envCode === 0 || envCode === 200 || envCode === '0' || envCode === '200';
+      if (!ok && !pickList(body)) {
+        throw new BadRequestException(
+          `灵境视频返回 code=${String(envCode)}${envMsg ? `：${envMsg}` : ''}`,
+        );
+      }
     }
+
+    const list = pickList(body);
+    if (!list) {
+      throw new BadRequestException('灵境视频模型列表结构无法识别');
+    }
+
     const result: Array<{ id: string; capabilityTypes: ModelCapability[] }> = [];
-    for (const item of typedBody.data) {
-      const code = item.code;
-      if (typeof code !== 'string') continue;
-      const category = String(item.category ?? '').toUpperCase();
+    for (const item of list) {
+      const id = item.code ?? item.id ?? item.model ?? item.model_id ?? item.name;
+      if (typeof id !== 'string' || id.length === 0) continue;
+      const category = String(item.category ?? item.type ?? item.capability ?? '').toUpperCase();
       const caps: ModelCapability[] = [];
       if (category.startsWith('VIDEO')) {
         caps.push('video_generation');
@@ -884,7 +915,7 @@ export class ApiConfigsService {
       } else if (category.startsWith('IMAGE')) {
         caps.push('image_generation');
       }
-      result.push({ id: code, capabilityTypes: caps });
+      result.push({ id, capabilityTypes: caps });
     }
     return result;
   }
@@ -908,35 +939,48 @@ export class ApiConfigsService {
       config.authHeaderName,
     );
 
+    const platformLower = (config.platform ?? '').toLowerCase();
+    const isLjvideo = platformLower.includes('ljvideo') || platformLower.includes('灵境');
+
     let fetchedModels: Array<{ id: string; capabilityTypes: ModelCapability[] }> = [];
     try {
       const response = await firstValueFrom(
         this.httpService.get<unknown>(url, { headers, timeout: 15000 }),
       );
-      const platformLower = (config.platform ?? '').toLowerCase();
-      const isLjvideo = platformLower.includes('ljvideo') || platformLower.includes('灵境');
 
       if (isLjvideo) {
         fetchedModels = this.parseLjvideoModels(response.data);
       } else {
         fetchedModels = this.parseStandardModels(response.data);
       }
+    } catch (error: unknown) {
+      // 灵境视频：解析/鉴权失败一律降级为已知 4 个模型，只 warn 一次，不再抛「格式不支持」
+      if (isLjvideo) {
+        this.logger.warn(
+          `[模型同步] 灵境视频模型列表不可用（${
+            error instanceof Error ? error.message : String(error)
+          }），降级为已知 ${KNOWN_LJVIDEO_MODELS.length} 个模型`,
+        );
+        fetchedModels = KNOWN_LJVIDEO_MODELS.map((m) => ({
+          id: m.id,
+          capabilityTypes: [...m.capabilityTypes],
+        }));
+      } else if (error instanceof NotFoundException || error instanceof BadRequestException) {
+        throw error;
+      } else {
+        throw new BadRequestException(
+          `拉取模型列表失败: ${this.getAxiosErrorMsg(error)}`,
+        );
+      }
+    }
 
-      const defaultCaps = (config.capabilityTypes ?? []) as ModelCapability[];
-      if (defaultCaps.length > 0) {
-        for (const m of fetchedModels) {
-          if (m.capabilityTypes.length === 0) {
-            m.capabilityTypes = [...defaultCaps];
-          }
+    const defaultCaps = (config.capabilityTypes ?? []) as ModelCapability[];
+    if (defaultCaps.length > 0) {
+      for (const m of fetchedModels) {
+        if (m.capabilityTypes.length === 0) {
+          m.capabilityTypes = [...defaultCaps];
         }
       }
-    } catch (error: unknown) {
-      if (error instanceof NotFoundException || error instanceof BadRequestException) {
-        throw error;
-      }
-      throw new BadRequestException(
-        `拉取模型列表失败: ${this.getAxiosErrorMsg(error)}`,
-      );
     }
 
     const fetchedModelIds = fetchedModels.map((m) => m.id);
@@ -1252,3 +1296,11 @@ export class ApiConfigsService {
     }
   }
 }
+
+/** 灵境视频（ljvideo）已知模型：接口不可用时的兜底清单（与 app.provider_model 保持一致） */
+export const KNOWN_LJVIDEO_MODELS: Array<{ id: string; capabilityTypes: ModelCapability[] }> = [
+  { id: 'model-102055135080873998', capabilityTypes: ['image_generation'] },
+  { id: 'model-1794401559418981', capabilityTypes: ['video_generation'] },
+  { id: 'model-380022936238553345', capabilityTypes: ['video_generation'] },
+  { id: 'model-380066518676792496', capabilityTypes: ['video_generation'] },
+];

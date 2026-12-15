@@ -46,7 +46,11 @@ import { OperationLogsModule } from '../operation-logs/operation-logs.module';
     VideoProcessingService,
     TtsVoicesService,
   ],
-  controllers: [TtsController, ImageParamsTestController],
+  // 调试端点仅在非生产环境注册：生产环境 /api/debug/* 直接 404，代码保留便于本地排查
+  controllers: [
+    TtsController,
+    ...(process.env.NODE_ENV === 'production' ? [] : [ImageParamsTestController]),
+  ],
   exports: [
     ProviderBService,
     ProviderAService,

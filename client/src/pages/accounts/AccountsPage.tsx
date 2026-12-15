@@ -48,15 +48,17 @@ import {
 } from '@client/src/components/ui/alert-dialog';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@client/src/components/ui/card';
 import { Badge } from '@client/src/components/ui/badge';
-import Table from '@lark-apaas/client-toolkit/antd-table';
-import type { TableColumnsType } from '@lark-apaas/client-toolkit/antd-table';
+import { Skeleton } from '@client/src/components/ui/skeleton';
+
 import { getRoles, createRole, updateRole, deleteRole } from '@client/src/api/role-manager';
 import { listPermissions, listRoleMappings } from '@client/src/api/permissions';
 import type { ForceRoleDTO, AuthzPermission, AuthzRolePermission } from '@shared/api.interface';
 
 import MemberSummary from './MemberSummary';
-import EditMembersDialog from './EditMembersDialog';
-import ConfigPermissionsDialog from './ConfigPermissionsDialog';
+
+// 弹窗体积较大且只在交互后出现：拆成独立 chunk，避免拖慢首屏
+const EditMembersDialog = React.lazy(() => import('./EditMembersDialog'));
+const ConfigPermissionsDialog = React.lazy(() => import('./ConfigPermissionsDialog'));
 
 const AccountsPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -202,93 +204,6 @@ const AccountsPage: React.FC = () => {
     });
   };
 
-  const columns: TableColumnsType<ForceRoleDTO> = [
-    {
-      title: '角色名称',
-      dataIndex: 'name',
-      key: 'name',
-      width: 180,
-      render: (_: unknown, record: ForceRoleDTO) => (
-        <span className="font-medium text-foreground">{record.name}</span>
-      ),
-    },
-    {
-      title: '角色描述',
-      dataIndex: 'description',
-      key: 'description',
-      width: 220,
-      ellipsis: true,
-      render: (text: string) => (
-        <span className="text-muted-foreground">{text || '-'}</span>
-      ),
-    },
-    {
-      title: '角色标识',
-      dataIndex: 'bizID',
-      key: 'bizID',
-      width: 180,
-      render: (text: string) => (
-        <code className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded">
-          {text}
-        </code>
-      ),
-    },
-    {
-      title: '角色成员',
-      dataIndex: 'memberCount',
-      key: 'members',
-      width: 320,
-      render: (_: unknown, record: ForceRoleDTO) => (
-        <MemberSummary role={record} maxVisible={3} />
-      ),
-    },
-    {
-      title: '操作',
-      key: 'action',
-      width: 140,
-      fixed: 'right',
-      render: (_: unknown, record: ForceRoleDTO) => (
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-xs h-7 px-2"
-            onClick={() => openEditMembers(record)}
-          >
-            <Users className="size-3.5 mr-1" />
-            编辑成员
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                aria-label="更多操作"
-              >
-                <MoreHorizontal className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => openEditInfo(record)}>
-                <Edit className="size-4 mr-2" />
-                编辑角色信息
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="text-destructive"
-                onClick={() => setDeleteTarget(record)}
-              >
-                <Trash2 className="size-4 mr-2" />
-                删除角色
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      ),
-    },
-  ];
-
   const isLoading = rolesLoading || permissionsLoading || mappingsLoading;
 
   return (
@@ -327,18 +242,86 @@ const AccountsPage: React.FC = () => {
           <Card className="rounded-2xl shadow-sm">
             <CardContent className="p-0">
               {isLoading ? (
-                <div className="flex items-center justify-center py-20">
-                  <Loader2 className="size-6 animate-spin text-muted-foreground" />
+                <div className="p-4 space-y-2" aria-label="角色列表加载中">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="flex items-center gap-3">
+                      <Skeleton className="h-8 w-40" />
+                      <Skeleton className="h-8 flex-1" />
+                      <Skeleton className="h-8 w-28" />
+                      <Skeleton className="h-8 w-20" />
+                    </div>
+                  ))}
+                </div>
+              ) : (roles || []).length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 text-sm text-muted-foreground gap-2">
+                  <Shield className="size-6 opacity-40" />
+                  暂无角色，点右上角「添加角色」创建
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <Table<ForceRoleDTO>
-                    rowKey="bizID"
-                    columns={columns}
-                    dataSource={roles || []}
-                    pagination={false}
-                    scroll={{ x: 900 }}
-                  />
+                  <table className="w-full text-sm" style={{ minWidth: 900 }}>
+                    <thead>
+                      <tr className="border-b border-border text-left text-muted-foreground">
+                        <th className="px-4 py-3 font-medium w-[180px]">角色名称</th>
+                        <th className="px-4 py-3 font-medium w-[220px]">角色描述</th>
+                        <th className="px-4 py-3 font-medium w-[180px]">角色标识</th>
+                        <th className="px-4 py-3 font-medium w-[320px]">角色成员</th>
+                        <th className="px-4 py-3 font-medium w-[140px] text-right">操作</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(roles || []).map((record) => (
+                        <tr key={record.bizID} className="border-b border-border last:border-b-0 hover:bg-muted/30">
+                          <td className="px-4 py-3 font-medium text-foreground">{record.name}</td>
+                          <td className="px-4 py-3 text-muted-foreground truncate max-w-[220px]">
+                            {record.description || '-'}
+                          </td>
+                          <td className="px-4 py-3">
+                            <code className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded">
+                              {record.bizID}
+                            </code>
+                          </td>
+                          <td className="px-4 py-3">
+                            <MemberSummary role={record} maxVisible={3} />
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-xs h-7 px-2"
+                                onClick={() => openEditMembers(record)}
+                              >
+                                <Users className="size-3.5 mr-1" />
+                                编辑成员
+                              </Button>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="更多操作">
+                                    <MoreHorizontal className="size-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuItem onClick={() => openEditInfo(record)}>
+                                    <Edit className="size-4 mr-2" />
+                                    编辑角色信息
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    className="text-destructive"
+                                    onClick={() => setDeleteTarget(record)}
+                                  >
+                                    <Trash2 className="size-4 mr-2" />
+                                    删除角色
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </CardContent>
@@ -352,8 +335,13 @@ const AccountsPage: React.FC = () => {
           </div>
 
           {isLoading ? (
-            <div className="flex items-center justify-center py-20">
-              <Loader2 className="size-6 animate-spin text-muted-foreground" />
+            <div className="space-y-3" aria-label="权限配置加载中">
+              {[0, 1].map((i) => (
+                <div key={i} className="rounded-2xl border border-border p-6">
+                  <Skeleton className="h-6 w-48 mb-3" />
+                  <Skeleton className="h-4 w-full" />
+                </div>
+              ))}
             </div>
           ) : (
             <div className="space-y-3">
@@ -518,21 +506,29 @@ const AccountsPage: React.FC = () => {
         </DialogContent>
       </Dialog>
 
-      {/* 编辑成员 Dialog */}
-      <EditMembersDialog
-        open={editMembersOpen}
-        onOpenChange={setEditMembersOpen}
-        role={currentRole}
-      />
+      {/* 编辑成员 Dialog（懒加载） */}
+      {editMembersOpen && (
+        <React.Suspense fallback={null}>
+          <EditMembersDialog
+            open={editMembersOpen}
+            onOpenChange={setEditMembersOpen}
+            role={currentRole}
+          />
+        </React.Suspense>
+      )}
 
-      {/* 配置权限 Dialog */}
-      <ConfigPermissionsDialog
-        open={configPermOpen}
-        onOpenChange={setConfigPermOpen}
-        role={currentRole}
-        permissions={permissions || []}
-        mappings={mappings || []}
-      />
+      {/* 配置权限 Dialog（懒加载） */}
+      {configPermOpen && (
+        <React.Suspense fallback={null}>
+          <ConfigPermissionsDialog
+            open={configPermOpen}
+            onOpenChange={setConfigPermOpen}
+            role={currentRole}
+            permissions={permissions || []}
+            mappings={mappings || []}
+          />
+        </React.Suspense>
+      )}
 
       {/* 删除确认 */}
       <AlertDialog

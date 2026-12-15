@@ -28,10 +28,24 @@ export class ApiConfigsModule implements OnModuleInit {
 
   private async syncAllEnabledConfigs(): Promise<void> {
     try {
-      const enabledConfigs = await this.db
-        .select({ id: apiConfigs.id, platform: apiConfigs.platform })
-        .from(apiConfigs)
-        .where(eq(apiConfigs.isEnabled, true));
+      const allConfigs = await this.db
+        .select({
+          id: apiConfigs.id,
+          platform: apiConfigs.platform,
+          status: apiConfigs.status,
+          isEnabled: apiConfigs.isEnabled,
+        })
+        .from(apiConfigs);
+
+      // 停用（disabled）或未启用的服务商：跳过且只打一行 info，不再刷 warn 报错
+      const enabledConfigs: Array<{ id: string; platform: string }> = [];
+      for (const config of allConfigs) {
+        if (config.status === 'disabled' || config.isEnabled === false) {
+          this.logger.log(`[模型同步] ${config.platform}: 已停用，跳过同步`);
+          continue;
+        }
+        enabledConfigs.push({ id: config.id, platform: config.platform });
+      }
 
       if (enabledConfigs.length === 0) {
         return;

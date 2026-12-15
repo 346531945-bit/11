@@ -58,6 +58,7 @@ export interface RescoreResult {
   model?: string;
   ms?: number;
   reasonCode?: string;
+  error?: string;
 }
 
 type ProductRow = typeof product.$inferSelect;
