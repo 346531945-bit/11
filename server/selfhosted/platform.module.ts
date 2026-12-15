@@ -290,13 +290,32 @@ export class AuthorizationSDK {
     list: async () => {
       await this.ensureSchema();
       const rows = await this.db.execute(sql`SELECT biz_id, name, description, created_at FROM app.authz_role ORDER BY created_at`);
+      const list = (rows as unknown as Array<{ biz_id: string; name: string; description: string | null; created_at: Date }>);
+      // 前端 adaptRole 依赖 roleMembers 结构，这里补齐（成员按角色聚合）
+      const memberRows = await this.db.execute(sql`SELECT role_biz_id, user_id, user_name FROM app.authz_role_member ORDER BY created_at`);
+      const memberList = (memberRows as unknown as Array<{ role_biz_id: string; user_id: string; user_name: string | null }>);
       return {
-        roles: (rows as unknown as Array<{ biz_id: string; name: string; description: string | null; created_at: Date }>).map((r) => ({
-          bizID: r.biz_id,
-          name: r.name,
-          description: r.description ?? '',
-          createdAt: new Date(r.created_at).getTime(),
-        })),
+        roles: list.map((r) => {
+          const users = memberList
+            .filter((m) => m.role_biz_id === r.biz_id)
+            .map((m) => ({ userID: m.user_id, name: m.user_name ?? m.user_id }));
+          return {
+            bizID: r.biz_id,
+            name: r.name,
+            description: r.description ?? '',
+            createdAt: new Date(r.created_at).getTime(),
+            updatedAt: new Date(r.created_at).getTime(),
+            memberCount: users.length,
+            roleMembers: {
+              userList: users,
+              departmentList: [],
+              groupChatList: [],
+              allEmployees: false,
+              public: false,
+              presetGroup: { isContainsAdmin: r.biz_id === 'admin' },
+            },
+          };
+        }),
       };
     },
     get: async (bizID: string) => {
