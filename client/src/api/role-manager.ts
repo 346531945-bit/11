@@ -87,7 +87,9 @@ function adaptRole(raw: SDKForceRoleDTO): ForceRoleDTO {
 
 export async function getRoles(): Promise<ForceRoleDTO[]> {
   const res = await axiosForBackend.get('/api/role_manager/roles');
-  const list: SDKForceRoleDTO[] = res.data || [];
+  // 后端可能返回数组，也可能返回 { roles: [...] }，两种都兼容
+  const raw = res.data as SDKForceRoleDTO[] | { roles?: SDKForceRoleDTO[] } | null;
+  const list: SDKForceRoleDTO[] = Array.isArray(raw) ? raw : (raw?.roles ?? []);
   return list.map(adaptRole);
 }
 
