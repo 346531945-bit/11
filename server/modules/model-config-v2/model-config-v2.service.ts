@@ -85,6 +85,8 @@ const maskKey = (key: string | null | undefined): string => {
   if (!key) return '';
   const k = String(key);
   if (k.length <= 5) return k.length > 0 ? `${k[0]}***${k[k.length - 1]}` : '';
+  // 长 key 保留前缀 6 位与后 4 位，便于用户跨页面对照同一把 key
+  if (k.length > 14) return `${k.slice(0, 6)}***${k.slice(-4)}`;
   return `${k.slice(0, 3)}***${k.slice(-2)}`;
 };
 
