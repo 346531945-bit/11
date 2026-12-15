@@ -180,6 +180,12 @@ export const provider_config = appSchema.table("provider_config", {
   authType: varchar("auth_type", { length: 32 }),
   endpoints: jsonb("endpoints"),
   priority: integer("priority"),
+  // 2026-12-15 补：余额查询策略（配置驱动，新增服务商不用改代码）
+  // 形如 {"strategy":"usage_points","path":"/usage","balanceField":"balance_points"}
+  //   / {"strategy":"openai_billing"} / {"strategy":"none","reason":"..."} / {"strategy":"disabled"}
+  balanceConfig: jsonb("balance_config"),
+  // 2026-12-15 补：刷新模型的黑名单，命中后刷新仍保持不可用
+  modelBlacklist: jsonb("model_blacklist"),
 });
 
 export const provider_model = appSchema.table("provider_model", {

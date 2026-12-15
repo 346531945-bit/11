@@ -6,6 +6,7 @@ import { FileService } from '@server/selfhosted/platform.module';
 import type { AiTaskType, AuthType } from '@shared/api.interface';
 import { AiCacheService } from './ai-cache.service';
 import { AiFallbackService } from './ai-fallback.service';
+import { VideoEndpointMapService } from './video-endpoint-map.service';
 import type { UnifiedAiResult, VideoEndpointProbeResult } from './ai-common.types';
 import { NEWAPI_VIDEO_DURATIONS } from './ai-common.types';
 import { ZhiyingProviderAdapter } from './providers/zhiying.provider';
@@ -25,6 +26,7 @@ export class AiVideoService {
     private readonly fileService: FileService,
     private readonly aiCacheService: AiCacheService,
     private readonly aiFallbackService: AiFallbackService,
+    private readonly videoEndpointMap: VideoEndpointMapService,
   ) {
     this.adapters = [
       new ZhiyingProviderAdapter(),
@@ -276,6 +278,20 @@ export class AiVideoService {
         const adapter = this.findAdapter(config);
 
         try {
+          // 按模型选端点：provider_config.endpoints.video_by_model 命中则用该 path，
+          // 否则回落 api_configs.video_endpoint（适配器内部还有 /generations 兜底）
+          const modelEndpoint = await this.videoEndpointMap.resolve(
+            config.baseUrl,
+            model,
+            config.videoEndpoint || '/generations',
+          );
+          const effectiveConfig =
+            modelEndpoint === config.videoEndpoint
+              ? config
+              : { ...config, videoEndpoint: modelEndpoint };
+          if (modelEndpoint !== config.videoEndpoint) {
+            this.logger.log(`[视频端点] ${config.platform} / ${model} → ${modelEndpoint}`);
+          }
           const submitResult = await adapter.submitVideo(
             {
               ...params,
@@ -284,7 +300,7 @@ export class AiVideoService {
               referenceVideos: preparedReferenceVideos,
               skipDurationRounding: !!providerConfigId,
             },
-            config,
+            effectiveConfig,
             this.httpService,
             this.logger,
           );
@@ -461,7 +477,13 @@ export class AiVideoService {
     const testDuration = isNewAPI ? 4 : 5;
     const testAspectRatio = '9:16';
 
-    const effectiveEndpoint = isNewAPI ? '/videos' : (config.videoEndpoint || '/generations');
+    const effectiveEndpoint = isNewAPI
+      ? '/videos'
+      : await this.videoEndpointMap.resolve(
+          config.baseUrl,
+          model,
+          config.videoEndpoint || '/generations',
+        );
     const candidatePaths = [
       effectiveEndpoint,              // 当前生效的端点路径
       '/videos/generations',          // OpenAI 视频 API 风格

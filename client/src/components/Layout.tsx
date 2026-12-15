@@ -18,7 +18,8 @@ interface NavGroup {
   id: string;
   label: string;
   subject?: string;
-  children: NavLeaf[];
+  /** 子项允许再嵌套一层分组（例：系统设置 → 更多） */
+  children: NavEntry[];
 }
 
 type NavEntry = NavLeaf | NavGroup;
@@ -57,14 +58,20 @@ const navItems: NavEntry[] = [
     label: '系统设置',
     id: 'systemSettings',
     children: [
-      { path: 'skills', label: '技能库', subject: 'Skill' },
-      { path: 'errors', label: '错误记忆库', subject: 'Error' },
       { path: 'accounts', label: '账号与权限', subject: 'Permission', action: 'manage' },
       { path: 'roles', label: '角色管理', subject: 'Permission', action: 'manage' },
       { path: 'api', label: 'API授权', subject: 'ApiConfig' },
       { path: 'model-bindings', label: '调用点绑定', subject: 'ApiConfig' },
-      { path: 'logs', label: '操作日志', subject: 'OperationLog' },
       { path: 'settings', label: '计费设置', subject: 'ApiConfig' },
+      {
+        id: 'systemMore',
+        label: '更多',
+        children: [
+          { path: 'skills', label: '技能库', subject: 'Skill' },
+          { path: 'errors', label: '错误记忆库', subject: 'Error' },
+          { path: 'logs', label: '操作日志', subject: 'OperationLog' },
+        ],
+      },
     ],
   },
 ];
@@ -94,8 +101,57 @@ const Layout = () => {
   const isLeafActive = (path: string) =>
     currentPath === path || (path === 'overview' && location.pathname === '/');
 
-  const isGroupActive = (group: NavGroup) =>
-    group.children.some((child) => isLeafActive(child.path));
+  const isGroupActive = (group: NavGroup): boolean =>
+    group.children.some((child) => (isGroup(child) ? isGroupActive(child) : isLeafActive(child.path)));
+
+  /** 叶子渲染（桌面一级 / 二级共用），depth 控制缩进 */
+  const renderLeaf = (child: NavLeaf, depth: number) => (
+    <Can key={`${child.path}-${depth}`} action={child.action ?? 'read'} subject={child.subject}>
+      <NavLink
+        to={`/${child.path}`}
+        className={`rounded-md text-sm font-medium transition-all cursor-pointer text-left block
+          ${depth >= 2 ? 'px-3 py-1.5' : 'px-3 py-1.5'}
+          ${isLeafActive(child.path)
+            ? 'text-foreground bg-secondary'
+            : 'text-sidebar-foreground hover:text-foreground hover:bg-sidebar-accent'
+          }`}
+      >
+        <span className="flex items-center gap-2">
+          {child.icon}
+          {child.label}
+        </span>
+      </NavLink>
+    </Can>
+  );
+
+  /** 二级子分组（例：系统设置 → 更多） */
+  const renderSubGroup = (sub: NavGroup) => {
+    const subExpanded = expanded[sub.id] ?? false;
+    const subActive = isGroupActive(sub);
+    return (
+      <div key={sub.id}>
+        <button
+          type="button"
+          onClick={() => toggleGroup(sub.id)}
+          className={`w-full flex items-center justify-between px-3 py-1.5 rounded-md text-sm transition-all text-left
+            ${subActive
+              ? 'text-foreground'
+              : 'text-sidebar-foreground hover:text-foreground hover:bg-sidebar-accent'
+            }`}
+        >
+          <span>{sub.label}</span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 transition-transform ${subExpanded ? '' : '-rotate-90'}`}
+          />
+        </button>
+        {subExpanded && (
+          <div className="flex flex-col gap-0.5 mt-0.5 pl-3">
+            {sub.children.map((leaf) => (isGroup(leaf) ? null : renderLeaf(leaf, 2)))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   if (isLoading) {
     return (
@@ -169,23 +225,9 @@ const Layout = () => {
               </button>
               {groupExpanded && (
                 <div className="flex flex-col gap-0.5 mt-0.5 pl-3">
-                  {entry.children.map((child) => (
-                    <Can key={`${entry.id}-${child.path}`} action={child.action ?? 'read'} subject={child.subject}>
-                      <NavLink
-                        to={`/${child.path}`}
-                        className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all cursor-pointer text-left block
-                          ${isLeafActive(child.path)
-                            ? 'text-foreground bg-secondary'
-                            : 'text-sidebar-foreground hover:text-foreground hover:bg-sidebar-accent'
-                          }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          {child.icon}
-                          {child.label}
-                        </span>
-                      </NavLink>
-                    </Can>
-                  ))}
+                  {entry.children.map((child) =>
+                    isGroup(child) ? renderSubGroup(child) : renderLeaf(child, 1),
+                  )}
                 </div>
               )}
             </div>
@@ -248,7 +290,9 @@ const Layout = () => {
       <div className="flex flex-wrap gap-1">
         {navItems.flatMap((entry) => {
           if (isGroup(entry)) {
-            const childLinks = entry.children.map((child) => renderLeafMobile(child));
+            const childLinks = entry.children.flatMap((child) =>
+              isGroup(child) ? child.children.map((leaf) => (isGroup(leaf) ? null : renderLeafMobile(leaf))) : [renderLeafMobile(child)],
+            );
             if (entry.subject) {
               return [
                 <Can key={`m-${entry.id}`} action="read" subject={entry.subject}>

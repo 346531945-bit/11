@@ -12,6 +12,7 @@ import { AiTextService } from './ai-text.service';
 import { AiImageService } from './ai-image.service';
 import { AiAudioService } from './ai-audio.service';
 import { AiVideoService } from './ai-video.service';
+import { VideoEndpointMapService } from './video-endpoint-map.service';
 import { AiDiagnosticsService } from './ai-diagnostics.service';
 import { TtsVoicesService } from './tts-voices.service';
 import { TtsController } from './tts.controller';
@@ -41,6 +42,7 @@ import { OperationLogsModule } from '../operation-logs/operation-logs.module';
     AiImageService,
     AiAudioService,
     AiVideoService,
+    VideoEndpointMapService,
     AiDiagnosticsService,
     UnifiedAiService,
     VideoProcessingService,
@@ -62,6 +64,7 @@ import { OperationLogsModule } from '../operation-logs/operation-logs.module';
     AiImageService,
     AiAudioService,
     AiVideoService,
+    VideoEndpointMapService,
     AiDiagnosticsService,
     UnifiedAiService,
     VideoProcessingService,

@@ -259,12 +259,16 @@ export async function refreshModels(id: string): Promise<ModelSyncResult> {
     added: number;
     updated: number;
     unavailable: number;
+    blocked?: string[];
     skipped?: Array<{ modelId: string; reason: string }>;
     syncedAt: string;
   };
   if (d.skipped && d.skipped.length > 0) {
     // 主键冲突等跳过项按约定记录，不静默吞掉
     logger.warn('[模型同步] 跳过项', { skipped: d.skipped });
+  }
+  if (d.blocked && d.blocked.length > 0) {
+    logger.info('[模型同步] 黑名单强制不可用', { blocked: d.blocked });
   }
   return {
     total: d.total,
@@ -278,8 +282,12 @@ export async function refreshModels(id: string): Promise<ModelSyncResult> {
 export interface BalanceResponse {
   success: boolean;
   message: string;
+  /** live=实时查询成功；snapshot=实时失败回落到库内快照；none=服务商没有查询接口；disabled=已停用 */
+  source?: 'live' | 'snapshot' | 'none' | 'disabled';
   balance?: string;
+  lastOkAt?: string | null;
   details?: Record<string, string | number>;
+  queriedAt?: string;
 }
 
 export async function fetchBalance(

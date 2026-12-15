@@ -627,6 +627,7 @@ export class ModelConfigV2Service {
     added: number;
     updated: number;
     unavailable: number;
+    blocked: string[];
     skipped: Array<{ modelId: string; reason: string }>;
     syncedAt: string;
     note?: string;
@@ -638,6 +639,25 @@ export class ModelConfigV2Service {
     );
     const parsed = this.parseModelList(res.data);
     if (parsed.length === 0) throw new BadRequestException('拉取到的模型列表为空');
+
+    // 黑名单（provider_config.model_blacklist）：命中即强制不可用，刷新也不会把它放出来
+    const cfgRow = (
+      await this.db
+        .select({ blacklist: providerConfig.modelBlacklist })
+        .from(providerConfig)
+        .where(eq(providerConfig.providerCode, code))
+        .limit(1)
+    )[0];
+    const blacklist = new Set(
+      (Array.isArray(cfgRow?.blacklist) ? (cfgRow?.blacklist as string[]) : []).map((x) => String(x)),
+    );
+    const blocked: string[] = [];
+    for (const m of parsed) {
+      if (blacklist.has(m.modelId) && m.available) {
+        m.available = false;
+        blocked.push(m.modelId);
+      }
+    }
 
     const ids = parsed.map((m) => m.modelId);
     const existing = await this.db
@@ -705,6 +725,7 @@ export class ModelConfigV2Service {
       added,
       updated,
       unavailable,
+      blocked,
       skipped,
       syncedAt: now.toISOString(),
       note: allowInsert ? undefined : `模型清单 ${parsed.length} 条超过 ${INSERT_LIMIT}，仅更新已有模型`,
@@ -785,32 +806,177 @@ export class ModelConfigV2Service {
     }
   }
 
-  /** 余额：app 侧只有同步来的快照值，不虚构实时数据 */
+  /**
+   * 余额：按 provider_config.balance_config 配置驱动查询，不在代码里写死某家。
+   * 支持策略：
+   *  - usage_points    GET {base}{path}（默认 /usage）取 balanceField（默认 balance_points）
+   *  - openai_billing  GET {base}/dashboard/billing/subscription + /usage（New API / One API 系）
+   *  - none            服务商未开放查询接口，返回原因
+   *  - disabled        已停用，不发起查询
+   * 查询成功会回写 app.provider_config.balance / last_ok_at，日志不打印 key。
+   */
   async balance(code: string): Promise<{
     success: boolean;
     message: string;
+    source: 'live' | 'snapshot' | 'none' | 'disabled';
     balance?: string;
+    lastOkAt?: string | null;
     details?: Record<string, string | number>;
+    queriedAt?: string;
   }> {
     const row = (
       await this.db
-        .select({ balance: providerConfig.balance, displayName: providerConfig.displayName })
+        .select()
         .from(providerConfig)
         .where(eq(providerConfig.providerCode, code))
         .limit(1)
     )[0];
     if (!row) throw new NotFoundException(`服务商不存在：${code}`);
-    if (row.balance === null || row.balance === undefined) {
+
+    const snapshot = row.balance === null || row.balance === undefined ? undefined : String(row.balance);
+    const lastOkAt = row.lastOkAt ? row.lastOkAt.toISOString() : null;
+    const cfg = (row.balanceConfig ?? {}) as {
+      strategy?: string;
+      path?: string;
+      balanceField?: string;
+      unit?: string;
+      reason?: string;
+    };
+    const strategy = cfg.strategy ?? 'none';
+
+    const snapshotFallback = (reason: string) => ({
+      success: false,
+      message: `实时查询失败：${reason}${
+        snapshot ? `；库内快照 ${snapshot}${lastOkAt ? `（${lastOkAt}）` : ''}` : '；库内无快照'
+      }`,
+      source: 'snapshot' as const,
+      balance: snapshot,
+      lastOkAt,
+    });
+
+    if (strategy === 'disabled' || row.status === 'disabled') {
       return {
-        success: false,
-        message: '该服务商未提供余额查询接口，库内也无余额快照；请到服务商控制台查看',
+        success: true,
+        message: `${row.displayName} 已停用，未发起实时查询`,
+        source: 'disabled',
+        balance: snapshot,
+        lastOkAt,
       };
     }
-    return {
-      success: true,
-      message: `${row.displayName} 余额为库内快照值（非实时）`,
-      balance: String(row.balance),
-    };
+    if (strategy === 'none') {
+      return {
+        success: false,
+        message: `实时查询失败：${cfg.reason ?? '该服务商未开放余额查询接口'}${
+          snapshot ? `；库内快照 ${snapshot}` : ''
+        }`,
+        source: 'none',
+        balance: snapshot,
+        lastOkAt,
+      };
+    }
+
+    try {
+      let value: number | null = null;
+      const details: Record<string, string | number> = {};
+      if (strategy === 'usage_points') {
+        const url = this.buildUrl(row.baseUrl ?? '', cfg.path ?? '/usage');
+        const res = await firstValueFrom(
+          this.http.get<Record<string, unknown>>(url, {
+            headers: { Authorization: `Bearer ${row.apiKeyEnc}`, 'Content-Type': 'application/json' },
+            timeout: 15000,
+          }),
+        );
+        const field = cfg.balanceField ?? 'balance_points';
+        const raw = res.data?.[field];
+        if (typeof raw === 'number') value = raw;
+        else if (typeof raw === 'string' && raw.trim() !== '' && !Number.isNaN(Number(raw))) {
+          value = Number(raw);
+        }
+        for (const [k, v] of Object.entries(res.data ?? {})) {
+          if (k === field) continue;
+          if (typeof v === 'number' || typeof v === 'string') details[k] = v;
+          else if (v && typeof v === 'object' && !Array.isArray(v)) {
+            for (const [k2, v2] of Object.entries(v as Record<string, unknown>)) {
+              if (typeof v2 === 'number' || typeof v2 === 'string') details[`${k}.${k2}`] = v2;
+            }
+          }
+        }
+        if (value === null) throw new Error(`返回里没有 ${field}`);
+        details.unit = cfg.unit ?? '点';
+      } else if (strategy === 'openai_billing') {
+        const base = (row.baseUrl ?? '').replace(/\/$/, '');
+        const headers = { Authorization: `Bearer ${row.apiKeyEnc}`, 'Content-Type': 'application/json' };
+        const sub = await firstValueFrom(
+          this.http.get<{ hard_limit_usd?: number; soft_limit_usd?: number }>(
+            `${base}/dashboard/billing/subscription`,
+            { headers, timeout: 15000 },
+          ),
+        );
+        const today = new Date();
+        const start = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
+        const end = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
+          new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate(),
+        ).padStart(2, '0')}`;
+        const usage = await firstValueFrom(
+          this.http.get<{ total_usage?: number }>(
+            `${base}/dashboard/billing/usage?start_date=${start}&end_date=${end}`,
+            { headers, timeout: 15000 },
+          ),
+        );
+        const limit = Number(sub.data?.hard_limit_usd ?? 0);
+        // New API / One API 的 total_usage 以「美分」计
+        const usedUsd = Number(usage.data?.total_usage ?? 0) / 100;
+        details.monthUsageUsd = usedUsd.toFixed(4);
+        details.hardLimitUsd = limit;
+        details.period = `${start}~${end}`;
+        details.unit = 'USD';
+        // 上限被设成极大值（如 1e8）视为「未设额度」，此时只报本月用量，不编造剩余
+        if (limit > 0 && limit < 1_000_000) {
+          value = Number((limit - usedUsd).toFixed(4));
+        } else {
+          value = null;
+          details.note = '该账号套餐未设金额上限，仅返回本月已用金额';
+        }
+      } else {
+        return snapshotFallback(`未知余额策略 ${strategy}`);
+      }
+
+      const now = new Date();
+      const balanceText = value === null ? null : String(value);
+      await this.db
+        .update(providerConfig)
+        .set({
+          balance: balanceText === null ? row.balance : balanceText,
+          lastOkAt: now,
+          status: 'connected',
+        })
+        .where(eq(providerConfig.providerCode, code));
+      this.logger.log(
+        `[API授权] ${code} 余额实时查询成功 strategy=${strategy} balance=${
+          balanceText ?? '未设额度'
+        }`,
+      );
+      return {
+        success: true,
+        message:
+          value === null
+            ? `${row.displayName} 实时查询成功：本月已用 $${details.monthUsageUsd}（该账号未设金额上限）`
+            : `${row.displayName} 实时余额 ${balanceText} ${
+                cfg.unit ?? (details.unit === 'USD' ? 'USD' : '')
+              }`.trim(),
+        source: 'live',
+        balance: balanceText ?? undefined,
+        lastOkAt: now.toISOString(),
+        details,
+        queriedAt: now.toISOString(),
+      };
+    } catch (err: unknown) {
+      const e = err as { response?: { status?: number; data?: unknown }; message?: string };
+      const body = e?.response?.data ? JSON.stringify(e.response.data).slice(0, 160) : '';
+      const reason = `${e?.response?.status ? `HTTP ${e.response.status}` : ''}${body || e?.message || '未知错误'}`;
+      this.logger.warn(`[API授权] ${code} 余额实时查询失败：${reason}`);
+      return snapshotFallback(reason);
+    }
   }
 
   /** 改模型显示名 / 可用状态 */
@@ -846,7 +1012,17 @@ export class ModelConfigV2Service {
     body: { model: string; prompt?: string; duration?: string; resolution?: string; aspectRatio?: string },
   ): Promise<Record<string, unknown>> {
     const { headers, baseUrl, endpoints } = await this.authHeadersFor(code);
-    const url = this.buildUrl(baseUrl, endpoints.video);
+    // 端点按模型解析：endpoints.video_by_model[model] 优先，回落 endpoints.video
+    const rawEndpoints = (
+      await this.db
+        .select({ endpoints: providerConfig.endpoints })
+        .from(providerConfig)
+        .where(eq(providerConfig.providerCode, code))
+        .limit(1)
+    )[0]?.endpoints as Record<string, unknown> | undefined;
+    const byModel = (rawEndpoints?.video_by_model ?? {}) as Record<string, string>;
+    const modelEndpoint = byModel[body.model];
+    const url = this.buildUrl(baseUrl, modelEndpoint || endpoints.video);
     const payload: Record<string, unknown> = {
       model: body.model,
       prompt: body.prompt || 'A calm product shot on a table, soft daylight',
@@ -861,12 +1037,19 @@ export class ModelConfigV2Service {
           timeout: 60000,
         }),
       );
-      return { success: true, requestUrl: url, status: res.status, data: res.data };
+      return {
+        success: true,
+        requestUrl: url,
+        endpointByModel: modelEndpoint ?? null,
+        status: res.status,
+        data: res.data,
+      };
     } catch (err: unknown) {
       const e = err as { response?: { status?: number; data?: unknown }; message?: string };
       return {
         success: false,
         requestUrl: url,
+        endpointByModel: modelEndpoint ?? null,
         status: e?.response?.status,
         error: e?.response?.data ?? e?.message ?? 'unknown',
       };

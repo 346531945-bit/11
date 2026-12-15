@@ -307,6 +307,7 @@ const ProviderCardItem: React.FC<ProviderCardItemProps> = ({
     : ('disconnected' as const);
 
   // ===== 余额查询 =====
+  const queryClient = useQueryClient();
   const [balanceLoading, setBalanceLoading] = useState(false);
   const [balanceResult, setBalanceResult] = useState<BalanceResponse | null>(null);
 
@@ -315,7 +316,20 @@ const ProviderCardItem: React.FC<ProviderCardItemProps> = ({
     try {
       const result: BalanceResponse = await fetchBalance(config.id);
       setBalanceResult(result);
-      if (!result.success) {
+      if (result.success) {
+        if (result.source === 'live') {
+          toast.success(result.message, {
+            description: result.details
+              ? Object.entries(result.details)
+                  .map(([k, v]) => `${k}=${v}`)
+                  .join('　')
+              : undefined,
+          });
+          void queryClient.invalidateQueries({ queryKey: ['api-configs'] });
+        } else if (result.source === 'disabled') {
+          toast.info(result.message);
+        }
+      } else {
         toast.error(result.message || '查询余额失败');
       }
     } catch (err: unknown) {
@@ -326,7 +340,7 @@ const ProviderCardItem: React.FC<ProviderCardItemProps> = ({
     } finally {
       setBalanceLoading(false);
     }
-  }, [config.id]);
+  }, [config.id, queryClient]);
 
   // ===== 视频任务状态查询 =====
   const [videoStatusDialogOpen, setVideoStatusDialogOpen] = useState(false);
@@ -550,8 +564,30 @@ const ProviderCardItem: React.FC<ProviderCardItemProps> = ({
             <Wallet className="h-3.5 w-3.5" />
             {balanceLoading ? '查询中...' : '查余额'}
           </Button>
-          {balanceResult && balanceResult.success && balanceResult.balance && (
-            <Tag color="green">余额：{balanceResult.balance}</Tag>
+          {balanceResult && (
+            <span title={balanceResult.message}>
+            <Tag
+              color={
+                balanceResult.source === 'live'
+                  ? 'green'
+                  : balanceResult.source === 'disabled'
+                    ? 'gray'
+                    : balanceResult.success
+                      ? 'green'
+                      : 'yellow'
+              }
+            >
+              {balanceResult.source === 'live'
+                ? `实时余额：${balanceResult.balance ?? '未设额度'}`
+                : balanceResult.source === 'disabled'
+                  ? '已停用'
+                  : balanceResult.source === 'none'
+                    ? '无查询接口'
+                    : balanceResult.success
+                      ? `库内快照：${balanceResult.balance ?? '-'}`
+                      : `快照：${balanceResult.balance ?? '无'}${balanceResult.lastOkAt ? `（${balanceResult.lastOkAt.slice(0, 16).replace('T', ' ')}）` : ''}`}
+            </Tag>
+            </span>
           )}
           {hasTTS && (
             <Button
