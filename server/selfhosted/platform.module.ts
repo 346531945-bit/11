@@ -8,11 +8,13 @@
 import {
   DynamicModule,
   Global,
+  Inject,
   Injectable,
   Module,
   Provider,
 } from '@nestjs/common';
 import { createHmac, randomUUID } from 'crypto';
+import { sql } from 'drizzle-orm';
 import { existsSync, mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import postgres from 'postgres';
@@ -251,41 +253,143 @@ export class AuthNPaasService {
 
 @Injectable()
 export class AuthorizationSDK {
-  private roleStore = new Map<string, { bizID: string; name: string; description?: string }>([
-    ['admin', { bizID: 'admin', name: '管理员', description: '拥有全部权限' }],
-  ]);
+  /** 角色与成员持久化在 app.authz_role / app.authz_role_member，重启不丢 */
+  private ready: Promise<void> | null = null;
+
+  constructor(
+    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+  ) {}
+
+  private ensureSchema(): Promise<void> {
+    if (!this.ready) {
+      this.ready = (async () => {
+        await this.db.execute(sql`CREATE SCHEMA IF NOT EXISTS app`);
+        await this.db.execute(sql`CREATE TABLE IF NOT EXISTS app.authz_role (
+          biz_id varchar(64) PRIMARY KEY,
+          name varchar(255) NOT NULL,
+          description varchar(500),
+          created_at timestamptz NOT NULL DEFAULT now(),
+          updated_at timestamptz NOT NULL DEFAULT now()
+        )`);
+        await this.db.execute(sql`CREATE TABLE IF NOT EXISTS app.authz_role_member (
+          id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          role_biz_id varchar(64) NOT NULL REFERENCES app.authz_role(biz_id) ON DELETE CASCADE,
+          user_id varchar(128) NOT NULL,
+          user_name varchar(255),
+          created_at timestamptz NOT NULL DEFAULT now(),
+          UNIQUE (role_biz_id, user_id)
+        )`);
+        await this.db.execute(sql`INSERT INTO app.authz_role (biz_id, name, description)
+          VALUES ('admin', '管理员', '拥有全部权限') ON CONFLICT (biz_id) DO NOTHING`);
+      })();
+    }
+    return this.ready;
+  }
 
   readonly rolesApi = {
-    list: async () => ({ roles: Array.from(this.roleStore.values()) }),
-    get: async (bizID: string) => ({ role: this.roleStore.get(bizID) ?? null }),
+    list: async () => {
+      await this.ensureSchema();
+      const rows = await this.db.execute(sql`SELECT biz_id, name, description, created_at FROM app.authz_role ORDER BY created_at`);
+      return {
+        roles: (rows as unknown as Array<{ biz_id: string; name: string; description: string | null; created_at: Date }>).map((r) => ({
+          bizID: r.biz_id,
+          name: r.name,
+          description: r.description ?? '',
+          createdAt: new Date(r.created_at).getTime(),
+        })),
+      };
+    },
+    get: async (bizID: string) => {
+      await this.ensureSchema();
+      const rows = await this.db.execute(sql`SELECT biz_id, name, description FROM app.authz_role WHERE biz_id = ${bizID} LIMIT 1`);
+      const r = (rows as unknown as Array<{ biz_id: string; name: string; description: string | null }>)[0];
+      return r ? { role: { bizID: r.biz_id, name: r.name, description: r.description ?? '' } } : { role: null };
+    },
     create: async (payload: { role: { bizID?: string; name: string; description?: string } }) => {
+      await this.ensureSchema();
       const bizID = payload.role.bizID || randomUUID();
-      const role = { bizID, name: payload.role.name, description: payload.role.description };
-      this.roleStore.set(bizID, role);
-      return { role };
+      await this.db.execute(sql`INSERT INTO app.authz_role (biz_id, name, description)
+        VALUES (${bizID}, ${payload.role.name}, ${payload.role.description ?? ''})
+        ON CONFLICT (biz_id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, updated_at = now()`);
+      return { role: { bizID, name: payload.role.name, description: payload.role.description ?? '' } };
     },
     update: async (bizID: string, payload: { role: { name?: string; description?: string } }) => {
-      const current = this.roleStore.get(bizID);
-      if (!current) return { role: null };
-      const role = { ...current, ...payload.role };
-      this.roleStore.set(bizID, role);
-      return { role };
+      await this.ensureSchema();
+      await this.db.execute(sql`UPDATE app.authz_role SET
+        name = COALESCE(${payload.role.name ?? null}, name),
+        description = COALESCE(${payload.role.description ?? null}, description),
+        updated_at = now() WHERE biz_id = ${bizID}`);
+      const rows = await this.db.execute(sql`SELECT biz_id, name, description FROM app.authz_role WHERE biz_id = ${bizID} LIMIT 1`);
+      const r = (rows as unknown as Array<{ biz_id: string; name: string; description: string | null }>)[0];
+      return { role: r ? { bizID: r.biz_id, name: r.name, description: r.description ?? '' } : null };
     },
     delete: async (bizID: string) => {
-      this.roleStore.delete(bizID);
+      await this.ensureSchema();
+      if (bizID === 'admin') return { success: false, message: '内置管理员角色不可删除' };
+      await this.db.execute(sql`DELETE FROM app.authz_role WHERE biz_id = ${bizID}`);
       return { success: true };
     },
   };
 
   readonly members = {
-    list: async (_bizID: string, _query?: unknown) => ({ members: [], total: 0 }),
-    add: async (_bizID: string, _payload: unknown) => ({ success: true }),
-    remove: async (_bizID: string, _payload: unknown) => ({ success: true }),
-    clear: async (_bizID: string) => ({ success: true }),
+    list: async (bizID: string, _query?: unknown) => {
+      await this.ensureSchema();
+      const rows = await this.db.execute(sql`SELECT user_id, user_name FROM app.authz_role_member WHERE role_biz_id = ${bizID} ORDER BY created_at`);
+      const list = (rows as unknown as Array<{ user_id: string; user_name: string | null }>);
+      return {
+        members: list.map((m) => ({ userID: m.user_id, name: m.user_name ?? m.user_id })),
+        total: list.length,
+      };
+    },
+    add: async (bizID: string, payload: unknown) => {
+      await this.ensureSchema();
+      const p = (payload ?? {}) as { userList?: Array<{ userID?: string; id?: string; name?: string }>; members?: { userList?: Array<{ userID?: string; id?: string; name?: string }> } };
+      const users = p.members?.userList ?? p.userList ?? [];
+      for (const u of users) {
+        const uid = u.userID || u.id;
+        if (!uid) continue;
+        await this.db.execute(sql`INSERT INTO app.authz_role_member (role_biz_id, user_id, user_name)
+          VALUES (${bizID}, ${uid}, ${u.name ?? uid}) ON CONFLICT (role_biz_id, user_id) DO NOTHING`);
+      }
+      return { success: true, added: users.length };
+    },
+    remove: async (bizID: string, payload: unknown) => {
+      await this.ensureSchema();
+      const p = (payload ?? {}) as { userList?: Array<{ userID?: string; id?: string }>; members?: { userList?: Array<{ userID?: string; id?: string }> } };
+      for (const u of (p.members?.userList ?? p.userList ?? [])) {
+        const uid = u.userID || u.id;
+        if (!uid) continue;
+        await this.db.execute(sql`DELETE FROM app.authz_role_member WHERE role_biz_id = ${bizID} AND user_id = ${uid}`);
+      }
+      return { success: true };
+    },
+    clear: async (bizID: string) => {
+      await this.ensureSchema();
+      await this.db.execute(sql`DELETE FROM app.authz_role_member WHERE role_biz_id = ${bizID}`);
+      return { success: true };
+    },
   };
 
   readonly search = {
-    search: async (_payload: unknown) => ({ users: [], total: 0 }),
+    search: async (payload: unknown) => {
+      await this.ensureSchema();
+      const p = (payload ?? {}) as { keyword?: string; query?: string };
+      const kw = `%${(p.query ?? p.keyword ?? '').trim()}%`;
+      const rows = await this.db.execute(sql`SELECT user_id, user_name FROM app.authz_role_member
+        WHERE user_name ILIKE ${kw} OR user_id ILIKE ${kw} LIMIT 20`);
+      const users = (rows as unknown as Array<{ user_id: string; user_name: string | null }>).map((u) => ({
+        userID: u.user_id,
+        name: u.user_name ?? u.user_id,
+      }));
+      if (users.length === 0) {
+        // 自托管环境只有一个管理员账号，保证选择器不为空
+        users.push({
+          userID: process.env.ADMIN_USER_ID || 'qemay-owner',
+          name: process.env.ADMIN_USER_NAME || '齐美管理员',
+        });
+      }
+      return { users, total: users.length };
+    },
   };
 
   /** 兼容业务代码里 this.authzSDK.roles.xxx 的写法 */
