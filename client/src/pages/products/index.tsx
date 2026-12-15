@@ -224,7 +224,6 @@ function ProductsPage() {
   const navigate = useNavigate();
 
   // 搜索与筛选
-  const [jumpSku, setJumpSku] = useState('');
   const [keywordInput, setKeywordInput] = useState('');
   const [keyword, setKeyword] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -249,10 +248,13 @@ function ProductsPage() {
     placeholderData: keepPreviousData,
   });
 
-  const { data: categories = [] } = useQuery({
+  const { data: categories = [], isError: categoriesError } = useQuery({
     queryKey: ['product-categories-v2'],
     queryFn: () => listProductCategoriesV2(),
   });
+  useEffect(() => {
+    if (categoriesError) toast.error('类目字典加载失败，请刷新重试');
+  }, [categoriesError]);
 
   const products = productsData?.items ?? [];
   const total = productsData?.total ?? 0;
@@ -753,22 +755,6 @@ function ProductsPage() {
         description="管理所有带货产品信息（V2 规格库）"
         action={
           <div className="flex items-center gap-2">
-            <Input
-              value={jumpSku}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setJumpSku(e.target.value)}
-              onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
-                if (e.key === 'Enter' && jumpSku.trim()) navigate(`/products/${jumpSku.trim()}`);
-              }}
-              placeholder="输入货号打开详情"
-              className="h-8 w-44 text-xs"
-            />
-            <Button
-              variant="outline"
-              className="h-8 text-xs"
-              onClick={() => jumpSku.trim() && navigate(`/products/${jumpSku.trim()}`)}
-            >
-              打开详情
-            </Button>
             <Button
               size="sm"
               className="h-8 text-xs"
@@ -1294,6 +1280,13 @@ function ProductsPage() {
                       {cat.name}
                     </SelectItem>
                   ))}
+                  {/* 容错：库里存的历史类目不在在用列表时，追加只读项，避免下拉空白 */}
+                  {form.categoryCode &&
+                    !categories.some((cat: ProductCategoryV2) => cat.code === form.categoryCode) && (
+                      <SelectItem value={form.categoryCode}>
+                        {form.categoryCode}（历史类目·只读）
+                      </SelectItem>
+                    )}
                 </SelectContent>
               </div>
             </Select>

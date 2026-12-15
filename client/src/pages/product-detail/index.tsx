@@ -330,89 +330,6 @@ const ProductDetailPage: React.FC = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">基础信息</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <Field label="品名" value={form.productName} onChange={(v) => set('productName', v)} />
-          <Field label="类目" value={form.categoryCode} onChange={(v) => set('categoryCode', v)} />
-          <Field label="成本（元）" value={form.costPrice} onChange={(v) => set('costPrice', v)} type="number" />
-          <Field label="目标人群" value={form.audience} onChange={(v) => set('audience', v)} />
-          <Field label="人群痛点" value={form.painPoint} onChange={(v) => set('painPoint', v)} />
-          <Field label="材质" value={form.material} onChange={(v) => set('material', v)} />
-          <Field
-            label="尺寸/规格/重量"
-            value={form.specText}
-            onChange={(v) => set('specText', v)}
-            hint="尺码、规格、克重写在同一字段"
-          />
-          <Field
-            label="功能"
-            value={form.functionDesc}
-            onChange={(v) => set('functionDesc', v)}
-            hint="产品起什么作用；与卖点②（对外那句话）不写重"
-          />
-          <Field
-            label="推荐场景"
-            value={form.sceneText}
-            onChange={(v) => set('sceneText', v)}
-            hint="家居 / 卧室 / 试衣间 / 街拍"
-          />
-          <Field
-            label="钩子类型"
-            value={form.hookType}
-            onChange={(v) => set('hookType', v)}
-            hint="效果展示开场 / 痛点开场 / 对比开场"
-          />
-          <Field
-            label="风格标签"
-            value={form.styleTags}
-            onChange={(v) => set('styleTags', v)}
-            hint="多个用「、」分隔，如 轻奢、日常"
-          />
-          <ScorePicker
-            label="短视频潜力评分（1–10）"
-            value={form.videoScore}
-            onChange={(v) => setForm((prev) => (prev ? { ...prev, videoScore: v } : prev))}
-            hint="越高越适合拍视频；可留空"
-          />
-          <div className="md:col-span-3">
-            <TextArea
-              label="使用方法"
-              value={form.usageText}
-              onChange={(v) => set('usageText', v)}
-              hint="怎么穿、怎么用"
-            />
-          </div>
-          <div className="md:col-span-3">
-            <TextArea label="产品描述" value={form.description} onChange={(v) => set('description', v)} />
-          </div>
-          <div className="md:col-span-3">
-            <TextArea
-              label="禁忌事项"
-              value={form.forbidden}
-              onChange={(v) => set('forbidden', v)}
-              rows={2}
-              hint="不能出现什么，写入负面提示词"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">五档卖点</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <Field label="① 核心卖点" value={form.sp1Core} onChange={(v) => set('sp1Core', v)} />
-          <Field label="② 功能卖点" value={form.sp2Function} onChange={(v) => set('sp2Function', v)} />
-          <Field label="③ 对比卖点" value={form.sp3Compare} onChange={(v) => set('sp3Compare', v)} />
-          <Field label="④ 细节卖点" value={form.sp4Detail} onChange={(v) => set('sp4Detail', v)} />
-          <Field label="⑤ 场景卖点" value={form.sp5Scene} onChange={(v) => set('sp5Scene', v)} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <CardTitle className="text-base">产品图（{images.length}）</CardTitle>
             <div className="flex items-center gap-2">
@@ -541,6 +458,88 @@ const ProductDetailPage: React.FC = () => {
               ))}
             </div>
           )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">基础信息</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <Field label="品名" value={form.productName} onChange={(v) => set('productName', v)} />
+          <Field label="类目" value={form.categoryCode} onChange={(v) => set('categoryCode', v)} />
+          <Field label="成本（元）" value={form.costPrice} onChange={(v) => set('costPrice', v)} type="number" />
+          <Field label="目标人群" value={form.audience} onChange={(v) => set('audience', v)} />
+          <Field label="人群痛点" value={form.painPoint} onChange={(v) => set('painPoint', v)} />
+          <Field label="材质" value={form.material} onChange={(v) => set('material', v)} />
+          <Field
+            label="尺寸/规格/重量"
+            value={form.specText}
+            onChange={(v) => set('specText', v)}
+            hint="尺码、规格、克重写在同一字段"
+          />
+          <Field
+            label="功能"
+            value={form.functionDesc}
+            onChange={(v) => set('functionDesc', v)}
+            hint="产品起什么作用；与卖点②（对外那句话）不写重"
+          />
+          <Field
+            label="推荐场景"
+            value={form.sceneText}
+            onChange={(v) => set('sceneText', v)}
+            hint="家居 / 卧室 / 试衣间 / 街拍"
+          />
+          <Field
+            label="钩子类型"
+            value={form.hookType}
+            onChange={(v) => set('hookType', v)}
+            hint="效果展示开场 / 痛点开场 / 对比开场"
+          />
+          <Field
+            label="风格标签"
+            value={form.styleTags}
+            onChange={(v) => set('styleTags', v)}
+            hint="多个用「、」分隔，如 轻奢、日常"
+          />
+          <ScorePicker
+            label="短视频潜力评分（1–10）"
+            value={form.videoScore}
+            onChange={(v) => setForm((prev) => (prev ? { ...prev, videoScore: v } : prev))}
+            hint="越高越适合拍视频；可留空"
+          />
+          <div className="md:col-span-3">
+            <TextArea
+              label="使用方法"
+              value={form.usageText}
+              onChange={(v) => set('usageText', v)}
+              hint="怎么穿、怎么用"
+            />
+          </div>
+          <div className="md:col-span-3">
+            <TextArea label="产品描述" value={form.description} onChange={(v) => set('description', v)} />
+          </div>
+          <div className="md:col-span-3">
+            <TextArea
+              label="禁忌事项"
+              value={form.forbidden}
+              onChange={(v) => set('forbidden', v)}
+              rows={2}
+              hint="不能出现什么，写入负面提示词"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">五档卖点</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <Field label="① 核心卖点" value={form.sp1Core} onChange={(v) => set('sp1Core', v)} />
+          <Field label="② 功能卖点" value={form.sp2Function} onChange={(v) => set('sp2Function', v)} />
+          <Field label="③ 对比卖点" value={form.sp3Compare} onChange={(v) => set('sp3Compare', v)} />
+          <Field label="④ 细节卖点" value={form.sp4Detail} onChange={(v) => set('sp4Detail', v)} />
+          <Field label="⑤ 场景卖点" value={form.sp5Scene} onChange={(v) => set('sp5Scene', v)} />
         </CardContent>
       </Card>
     </div>
