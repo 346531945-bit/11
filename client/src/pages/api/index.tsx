@@ -379,9 +379,9 @@ const ProviderCardItem: React.FC<ProviderCardItemProps> = ({
                 )
               ) : null}
             </div>
-            <CardDescription className="mt-1.5">
-              {config.purpose || '未填写用途'}
-            </CardDescription>
+            {config.purpose ? (
+              <CardDescription className="mt-1.5">{config.purpose}</CardDescription>
+            ) : null}
           </div>
         </div>
         <div className="flex flex-wrap gap-1.5 mt-2">
@@ -1663,11 +1663,11 @@ const ApiAuthPage: React.FC = () => {
     }
   };
 
-  // 服务商列表加载后，预加载所有启用服务商的模型（用于展示数量）
+  // 服务商列表加载后，预加载所有服务商的模型（用于展示数量，禁用服务商也要显示其模型条数）
   useEffect(() => {
     if (configs.length > 0) {
       configs.forEach((c: ApiConfig) => {
-        if (c.isEnabled && !modelsMap[c.id]) {
+        if (!modelsMap[c.id]) {
           void loadProviderModels(c.id);
         }
       });
