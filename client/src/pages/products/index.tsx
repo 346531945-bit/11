@@ -46,9 +46,7 @@ import {
 } from '@client/src/components/ui/dialog';
 import {
   listProductsV2,
-  getProductV2,
   createProductV2,
-  updateProductV2,
   deleteProductV2,
   listProductCategoriesV2,
   bulkCategoryV2,
@@ -56,12 +54,7 @@ import {
   updateCategoryV2,
   deleteCategoryV2,
   addProductImage,
-  updateProductImage,
-  deleteProductImage,
-  reorderProductImages,
-  type ProductV2Detail,
   type ProductV2CreatePayload,
-  type ProductImageItem,
   type ProductCategoryV2,
 } from '@client/src/api/products-v2';
 
@@ -138,39 +131,6 @@ interface DialogImage {
   isMain: boolean;
   seq: number;
 }
-
-const toForm = (detail: ProductV2Detail): FormState => ({
-  sku: detail.sku,
-  productName: detail.productName ?? '',
-  categoryCode: detail.categoryCode ?? '',
-  description: detail.description ?? '',
-  audience: detail.audience ?? '',
-  painPoint: detail.painPoint ?? '',
-  sp1Core: detail.sp1Core ?? detail.sellingPoints?.[0] ?? '',
-  sp2Function: detail.sp2Function ?? detail.sellingPoints?.[1] ?? '',
-  sp3Compare: detail.sp3Compare ?? detail.sellingPoints?.[2] ?? '',
-  sp4Detail: detail.sp4Detail ?? detail.sellingPoints?.[3] ?? '',
-  sp5Scene: detail.sp5Scene ?? detail.sellingPoints?.[4] ?? '',
-  forbidden: detail.forbidden ?? '',
-  material: detail.material ?? '',
-  specText: detail.specText ?? '',
-  functionDesc: detail.functionDesc ?? '',
-  sceneText: detail.sceneText ?? '',
-  usageText: detail.usageText ?? '',
-  styleTags: (detail.styleTags ?? []).join('、'),
-  hookType: detail.hookType ?? '',
-  costPrice: detail.costPrice === null || detail.costPrice === undefined ? '' : String(detail.costPrice),
-  videoScore: detail.videoScore === null || detail.videoScore === undefined ? null : Number(detail.videoScore),
-});
-
-const toDialogImage = (img: ProductImageItem): DialogImage => ({
-  id: img.id,
-  url: img.url,
-  usageTag: img.usageTag,
-  subTag: img.subTag,
-  isMain: img.isMain,
-  seq: img.seq,
-});
 
 const formatDate = (iso: string | null | undefined): string => {
   if (!iso) return '—';
@@ -296,7 +256,6 @@ function ProductsPage() {
 
   // ===== 新增 / 编辑弹窗 =====
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingSku, setEditingSku] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>({ ...EMPTY_FORM });
   const [submitting, setSubmitting] = useState(false);
   const [images, setImages] = useState<DialogImage[]>([]);
@@ -360,7 +319,6 @@ function ProductsPage() {
     setForm((prev) => ({ ...prev, [key]: value }));
 
   const openCreateModal = () => {
-    setEditingSku(null);
     setForm({ ...EMPTY_FORM });
     setImages([]);
     setNewUrl('');
@@ -369,25 +327,8 @@ function ProductsPage() {
     setModalOpen(true);
   };
 
-  const openEditModal = async (sku: string) => {
-    try {
-      const detail = await getProductV2(sku);
-      setEditingSku(sku);
-      setForm(toForm(detail));
-      setImages(detail.images.map(toDialogImage));
-      setNewUrl('');
-      setNewUsage('');
-      setNewSub('');
-      setModalOpen(true);
-    } catch (err) {
-      logger.error('加载产品详情失败', err);
-      toast.error(err instanceof Error ? err.message : '加载产品失败');
-    }
-  };
-
   const closeModal = () => {
     setModalOpen(false);
-    setEditingSku(null);
     setImages([]);
     setNewUrl('');
     setNewUsage('');
@@ -395,8 +336,6 @@ function ProductsPage() {
   };
 
   // ===== 图子表：本地态同步（新建）/ 接口回写（编辑） =====
-  const refreshImages = (list: ProductImageItem[]) => setImages(list.map(toDialogImage));
-
   const addImageLocal = (url: string, usageTag: string | null, subTag: string | null) => {
     setImages((prev) => [
       ...prev,
@@ -416,19 +355,7 @@ function ProductsPage() {
     if (!url) return;
     const usage = newUsage || null;
     const sub = newUsage === '细节' ? newSub || null : null;
-    if (editingSku) {
-      try {
-        refreshImages(
-          await addProductImage(editingSku, url, { usageTag: usage, subTag: sub }),
-        );
-      } catch (err) {
-        logger.error('添加产品图失败', err);
-        toast.error(err instanceof Error ? err.message : '添加图片失败');
-        return;
-      }
-    } else {
-      addImageLocal(url, usage, sub);
-    }
+    addImageLocal(url, usage, sub);
     setNewUrl('');
     setNewUsage('');
     setNewSub('');
@@ -444,16 +371,7 @@ function ProductsPage() {
         const result = await dataloom.storage.from(getDefaultBucketId()).uploadFile(file);
         if (result.error) throw result.error;
         const url: string = result.data.download_url;
-        if (editingSku) {
-          refreshImages(
-            await addProductImage(editingSku, url, {
-              usageTag: newUsage || null,
-              subTag: newUsage === '细节' ? newSub || null : null,
-            }),
-          );
-        } else {
-          addImageLocal(url, newUsage || null, newUsage === '细节' ? newSub || null : null);
-        }
+        addImageLocal(url, newUsage || null, newUsage === '细节' ? newSub || null : null);
       }
       toast.success(`已上传 ${files.length} 张图片`);
     } catch (err) {
@@ -465,17 +383,8 @@ function ProductsPage() {
     }
   };
 
-  const handleSetMain = async (id: string) => {
-    if (editingSku) {
-      try {
-        refreshImages(await updateProductImage(editingSku, id, { isMain: true }));
-      } catch (err) {
-        logger.error('设置主图失败', err);
-        toast.error('设置主图失败');
-      }
-    } else {
-      setImages((prev) => prev.map((img) => ({ ...img, isMain: img.id === id })));
-    }
+  const handleSetMain = (id: string) => {
+    setImages((prev) => prev.map((img) => ({ ...img, isMain: img.id === id })));
   };
 
   const moveImage = async (idx: number, dir: -1 | 1) => {
@@ -488,50 +397,24 @@ function ProductsPage() {
       img.seq = i + 1;
     });
     setImages(next);
-    if (editingSku) {
-      try {
-        refreshImages(await reorderProductImages(editingSku, next.map((img) => img.id)));
-      } catch (err) {
-        logger.error('图片排序失败', err);
-        toast.error('排序失败');
-      }
-    }
   };
 
-  const handleRemoveImage = async (id: string) => {
-    if (editingSku) {
-      try {
-        refreshImages(await deleteProductImage(editingSku, id));
-      } catch (err) {
-        logger.error('删除产品图失败', err);
-        toast.error('删除失败');
-      }
-    } else {
-      setImages((prev) => prev.filter((img) => img.id !== id));
-    }
+  const handleRemoveImage = (id: string) => {
+    setImages((prev) => prev.filter((img) => img.id !== id));
   };
 
-  const handleTagChange = async (
+  const handleTagChange = (
     id: string,
     patch: { usageTag?: string | null; subTag?: string | null },
   ) => {
-    if (editingSku) {
-      try {
-        refreshImages(await updateProductImage(editingSku, id, patch));
-      } catch (err) {
-        logger.error('图片标签保存失败', err);
-        toast.error('标签保存失败');
-      }
-    } else {
-      setImages((prev) =>
-        prev.map((img) => {
-          if (img.id !== id) return img;
-          const next = { ...img, ...patch };
-          if (next.usageTag !== '细节') next.subTag = null;
-          return next;
-        }),
-      );
-    }
+    setImages((prev) =>
+      prev.map((img) => {
+        if (img.id !== id) return img;
+        const next = { ...img, ...patch };
+        if (next.usageTag !== '细节') next.subTag = null;
+        return next;
+      }),
+    );
   };
 
   // ===== 提交（新建 / 更新） =====
@@ -578,30 +461,23 @@ function ProductsPage() {
     setSubmitting(true);
     try {
       const payload = buildPayload();
-      if (editingSku) {
-        const patch: Record<string, unknown> = { ...payload };
-        delete patch.sku;
-        await updateProductV2(editingSku, patch);
-        toast.success('保存成功');
-      } else {
-        const created = await createProductV2(payload);
-        // 新建后把弹窗内录入的图片子表落库
-        if (images.length > 0) {
-          for (const img of images) {
-            await addProductImage(created.sku, img.url, {
-              usageTag: img.usageTag,
-              subTag: img.subTag,
-              isMain: img.isMain,
-              seq: img.seq,
-            });
-          }
+      const created = await createProductV2(payload);
+      // 新建后把弹窗内录入的图片子表落库
+      if (images.length > 0) {
+        for (const img of images) {
+          await addProductImage(created.sku, img.url, {
+            usageTag: img.usageTag,
+            subTag: img.subTag,
+            isMain: img.isMain,
+            seq: img.seq,
+          });
         }
-        toast.success('创建成功');
       }
+      toast.success('创建成功');
       closeModal();
       fetchProducts();
     } catch (err) {
-      logger.error(editingSku ? '更新产品失败' : '创建产品失败', err);
+      logger.error('创建产品失败', err);
       toast.error(err instanceof Error ? err.message : '提交失败');
     } finally {
       setSubmitting(false);
@@ -942,13 +818,6 @@ function ProductsPage() {
                         <Eye className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => void openEditModal(product.sku)}
-                        className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                        aria-label="编辑"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button
                         onClick={() => setDeletingSku(product.sku)}
                         className="p-1.5 rounded-md text-red-500 hover:bg-red-500/10 transition-colors"
                         aria-label="删除"
@@ -1094,14 +963,6 @@ function ProductsPage() {
                             title="查看详情"
                           >
                             <Eye className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => void openEditModal(product.sku)}
-                            className="p-1.5 text-xs rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors mr-1"
-                            aria-label="编辑"
-                            title="编辑"
-                          >
-                            <Pencil className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => setDeletingSku(product.sku)}
@@ -1257,7 +1118,7 @@ function ProductsPage() {
       <Dialog open={modalOpen} onOpenChange={(open) => !open && closeModal()}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingSku ? '编辑产品' : '添加产品'}</DialogTitle>
+            <DialogTitle>添加产品</DialogTitle>
           </DialogHeader>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -1552,7 +1413,7 @@ function ProductsPage() {
               取消
             </Button>
             <Button onClick={() => void handleSubmit()} disabled={submitting}>
-              {submitting ? '提交中…' : editingSku ? '保存' : '创建'}
+              {submitting ? '提交中…' : '创建'}
             </Button>
           </div>
         </DialogContent>

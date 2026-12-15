@@ -9,6 +9,7 @@ import { Button } from '@client/src/components/ui/button';
 import { Input } from '@client/src/components/ui/input';
 import {
   getProductV2,
+  listProductCategoriesV2,
   updateProductV2,
   listProductImages,
   addProductImage,
@@ -16,6 +17,7 @@ import {
   deleteProductImage,
   type ProductV2Detail,
   type ProductImageItem,
+  type ProductCategoryV2,
 } from '@client/src/api/products-v2';
 
 /**
@@ -185,6 +187,36 @@ const ProductDetailPage: React.FC = () => {
     return JSON.stringify(toForm(product)) !== JSON.stringify(form);
   }, [product, form]);
 
+  // 类目下拉：仅「启用」类目；历史类目不在列表时补只读项，避免下拉空白
+  const [categories, setCategories] = useState<ProductCategoryV2[]>([]);
+  useEffect(() => {
+    void listProductCategoriesV2(true)
+      .then((list) => setCategories(list.filter((c) => c.status === '启用')))
+      .catch(() => setCategories([]));
+  }, []);
+  const categoryOptions = useMemo(() => {
+    const code = form?.categoryCode ?? '';
+    if (code && !categories.some((c) => c.code === code)) {
+      return [{ code, name: `${code}（历史类目·只读）`, status: '停用', productCount: 0 } as ProductCategoryV2, ...categories];
+    }
+    return categories;
+  }, [categories, form?.categoryCode]);
+
+  // 未保存离开提示：① 关闭/刷新标签页 ② 点「返回列表」
+  useEffect(() => {
+    if (!dirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [dirty]);
+  const leaveToList = () => {
+    if (dirty && !window.confirm('有未保存的修改，确定离开吗？')) return;
+    navigate('/products');
+  };
+
   const set = (key: keyof FormState, value: string) =>
     setForm((prev) => (prev ? { ...prev, [key]: value } : prev));
 
@@ -297,7 +329,7 @@ const ProductDetailPage: React.FC = () => {
       <div className="p-6 space-y-3">
         <p className="text-sm text-muted-foreground">没有找到货号 {sku} 的产品</p>
         <Button variant="outline" onClick={() => navigate('/products')}>
-          返回产品库
+          返回列表
         </Button>
       </div>
     );
@@ -310,9 +342,9 @@ const ProductDetailPage: React.FC = () => {
         description={`货号 ${product.sku} · 类目 ${product.categoryCode}`}
         action={
           <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => navigate('/products')}>
+            <Button variant="outline" onClick={leaveToList}>
               <ArrowLeft className="h-4 w-4" />
-              返回
+              返回列表
             </Button>
             <Button onClick={() => void save()} disabled={!dirty || saving}>
               <Save className="h-4 w-4" />
@@ -466,7 +498,22 @@ const ProductDetailPage: React.FC = () => {
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <Field label="品名" value={form.productName} onChange={(v) => set('productName', v)} />
-          <Field label="类目" value={form.categoryCode} onChange={(v) => set('categoryCode', v)} />
+          <div>
+            <label className="text-xs text-muted-foreground">类目</label>
+            <select
+              value={form.categoryCode}
+              onChange={(e) => set('categoryCode', e.target.value)}
+              className={selectClass}
+            >
+              <option value="">请选择类目</option>
+              {categoryOptions.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <p className="text-[11px] text-muted-foreground/70 mt-0.5">保存后脚本类目派生随之变化</p>
+          </div>
           <Field label="成本（元）" value={form.costPrice} onChange={(v) => set('costPrice', v)} type="number" />
           <Field label="目标人群" value={form.audience} onChange={(v) => set('audience', v)} />
           <Field label="人群痛点" value={form.painPoint} onChange={(v) => set('painPoint', v)} />
