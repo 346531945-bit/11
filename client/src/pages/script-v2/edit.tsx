@@ -141,8 +141,8 @@ const EditPage: React.FC = () => {
     if (!form.styling.trim()) return '造型必填';
     if (!form.bgmId) return 'BGM 必选';
     if (!form.hookType) return '钩子类型必选';
-    if (!form.charId.trim() && !form.charDesc.trim()) {
-      return '人物（char_id）与人物描述至少填写一个';
+    if (!form.charDesc.trim()) {
+      return '人物描述必填（脚本自带人物设定，不引用人物库）';
     }
     const scoreErr = validateQualityScore(form.qualityScore);
     if (scoreErr) return scoreErr;
@@ -174,8 +174,8 @@ const EditPage: React.FC = () => {
         refVideoUrl: form.refVideoUrl.trim() || null,
         countryCode: form.countryCode,
         langCode: form.langCode,
-        charId: form.charId.trim() || null,
-        charDesc: form.charDesc.trim() || null,
+        charId: null,
+        charDesc: form.charDesc.trim(),
         voiceCode: form.voiceCode.trim(),
         speed: form.speed,
         stressWords: form.stressWords.trim() || null,
@@ -278,12 +278,6 @@ const EditPage: React.FC = () => {
   const countryOptions = meta?.countries ?? [];
   const langOptions = meta?.langs ?? [];
   const bgmOptions = meta?.bgms ?? [];
-  // 人物下拉按国家过滤：国家未选时显示全部；选中国家后只显示同国家人物
-  const charOptions = (meta?.chars ?? []).filter((o) => {
-    if (!form?.countryCode) return true;
-    const code = typeof o === 'string' ? o : o.countryCode;
-    return code === form.countryCode;
-  });
   const categoryOptions = meta?.categories ?? [];
 
   return (
@@ -415,40 +409,22 @@ const EditPage: React.FC = () => {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className={labelClass}>人物（char_id）</label>
-                <Select
-                  value={form.charId}
-                  onValueChange={(v: string) => patchForm({ charId: v })}
-                >
-                  <SelectTrigger className={inputClass}>
-                    <SelectValue placeholder="选择人物或填写描述" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">未选择</SelectItem>
-                    {charOptions.map((o) => (
-                      <SelectItem key={optionValue(o)} value={optionValue(o)}>
-                        {optionLabel(o)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {!form.countryCode && (
-                  <p className="text-[11px] text-muted-foreground mt-1">先选国家，再按国家筛选人物</p>
-                )}
-              </div>
-              <div>
-                <label className={labelClass}>人物描述</label>
-                <Input
-                  value={form.charDesc}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    patchForm({ charDesc: e.target.value })
-                  }
-                  placeholder="人物与人物描述至少填一个"
-                  className={inputClass}
-                />
-              </div>
+            <div>
+              <label className={labelClass}>
+                人物描述 <span className="text-destructive">*</span>
+              </label>
+              <textarea
+                value={form.charDesc}
+                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                  patchForm({ charDesc: e.target.value })
+                }
+                rows={4}
+                placeholder="写清年龄段 / 身形 / 妆容 / 发型 / 服装搭配 / 场景 / 禁忌（如：25–32 岁越南本地女性，微胖身形，允许腹部自然轮廓，严禁孕肚…）"
+                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-xs leading-relaxed"
+              />
+              <p className="text-[11px] text-muted-foreground mt-1">
+                脚本自带人物设定，不引用人物库；人物库仅用于后期保持同一形象。
+              </p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>

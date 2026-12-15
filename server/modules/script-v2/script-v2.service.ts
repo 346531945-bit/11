@@ -239,6 +239,13 @@ export class ScriptV2Service {
     return row;
   }
 
+  /** 人物描述必填：脚本自带人物设定，不引用人物库 */
+  private requireCharDesc(v: string | null): string {
+    const t = (v ?? '').trim();
+    if (!t) throw new BadRequestException('人物描述必填（脚本自带人物设定，不引用人物库）');
+    return t;
+  }
+
   private async validateMain(input: {
     charId: string | null;
     charDesc: string | null;
@@ -251,7 +258,7 @@ export class ScriptV2Service {
   }) {
     if (!input.countryCode) throw new BadRequestException('国家不能为空（一条脚本只服务一个国家）');
     if (!input.langCode) throw new BadRequestException('语言不能为空');
-    if (!input.charId && !input.charDesc) throw new BadRequestException('人物编号与人物描述至少填一个');
+    if (!input.charDesc) throw new BadRequestException('人物描述必填（脚本自带人物设定，不引用人物库）');
     await this.assertBgmExists(input.bgmId);
     this.assertHookType(input.hookType);
     this.assertSpeed(input.speed);
@@ -397,8 +404,8 @@ export class ScriptV2Service {
     const speed = this.assertSpeed(str('speed') || '1.0');
 
     await this.validateMain({
-      charId: nullable('charId'),
-      charDesc: nullable('charDesc'),
+      charId: null,
+      charDesc: this.requireCharDesc(nullable('charDesc')),
       bgmId,
       hookType,
       speed,
@@ -431,8 +438,8 @@ export class ScriptV2Service {
       refVideoUrl: nullable('refVideoUrl'),
       countryCode,
       langCode,
-      charId: nullable('charId'),
-      charDesc: nullable('charDesc'),
+      charId: null,
+      charDesc: this.requireCharDesc(nullable('charDesc')),
       voiceCode,
       speed,
       stressWords: nullable('stressWords'),
@@ -481,10 +488,12 @@ export class ScriptV2Service {
       if (v === undefined) continue;
       if (v === null) {
         update[f] = nullableFields.has(f) ? null : '';
+        if (f === 'charId') update[f] = null;
         continue;
       }
       if (typeof v !== 'string') throw new BadRequestException(`${f} 必须是字符串`);
       update[f] = v.trim();
+      if (f === 'charId') update[f] = null; // 脚本不引用人物库，char_id 一律不写
     }
     // sku 变更 → 类目随产品同步；不允许手工把类目改成与产品不一致
     if (update.sku !== undefined || update.categoryCode !== undefined) {
@@ -517,6 +526,7 @@ export class ScriptV2Service {
       countryCode: (update.countryCode !== undefined ? update.countryCode : current.countryCode) as string,
       langCode: (update.langCode !== undefined ? update.langCode : current.langCode) as string,
     };
+    if (!merged.charDesc) throw new BadRequestException('人物描述必填（脚本自带人物设定，不引用人物库）');
     if (!merged.bgmId) throw new BadRequestException('BGM 不能为空');
     await this.validateMain(merged);
 

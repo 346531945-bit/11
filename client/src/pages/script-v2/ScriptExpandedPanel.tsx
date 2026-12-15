@@ -118,10 +118,7 @@ const ScriptExpandedPanel: React.FC<ScriptExpandedPanelProps> = ({
     );
   }
 
-  const charName = detail.charId ? labelOf(meta?.chars ?? [], detail.charId) : '';
-  const charDisplay = detail.charId
-    ? charName || detail.charDesc || detail.charId
-    : detail.charDesc || '—';
+  const charDisplay = detail.charDesc || '—';
 
   const cnNarration = shots
     .map((s) => s.voiceTextCn?.trim())

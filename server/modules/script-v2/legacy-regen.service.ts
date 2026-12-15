@@ -7,7 +7,6 @@ import {
 import {
   bgm,
   category,
-  char,
   country,
   lang,
   product,
@@ -71,7 +70,6 @@ interface RegenContext {
   categoryName: string;
   countryName: string;
   langName: string;
-  charRow: typeof char.$inferSelect | null;
   charText: string;
   bgmCandidates: Array<{ bgmId: string; name: string; mood: string }>;
   /** 类目无产品导致借用全库最高分产品时的提示，成功生成后并入 warnings */
@@ -278,7 +276,7 @@ export class LegacyRegenService {
     else if (bgmIds.length > 0) bgmId = bgmIds[0];
 
     // 音色：人物音色为空则留空
-    const voiceCode = ctx.charRow?.voiceCode ?? '';
+    const voiceCode = ctx.scriptRow.voiceCode ?? '';
 
     if (!dryRun) {
       await this.db.transaction(async (tx) => {
@@ -505,18 +503,8 @@ export class LegacyRegenService {
       .where(eq(lang.langCode, scriptRow.langCode))
       .limit(1);
 
-    let charRow: typeof char.$inferSelect | null = null;
-    if (scriptRow.charId) {
-      [charRow] = await this.db
-        .select()
-        .from(char)
-        .where(and(eq(char.charId, scriptRow.charId), eq(char.isDeleted, false)))
-        .limit(1);
-    }
-
-    const charText = charRow
-      ? `${charRow.displayName ?? charRow.charId}（三视图：${charRow.viewsUrl || '无'}）`
-      : scriptRow.charDesc ?? '';
+    // 脚本自带人物设定：不引用人物库（char_id 不参与生成）
+    const charText = scriptRow.charDesc ?? '';
 
     const bgmRows = await this.db
       .select({ bgmId: bgm.bgmId, name: bgm.name, mood: bgm.mood })
@@ -530,7 +518,6 @@ export class LegacyRegenService {
       categoryName: categoryRow?.categoryName ?? scriptRow.categoryCode,
       countryName: countryRow?.countryName ?? scriptRow.countryCode,
       langName: langRow?.langName ?? scriptRow.langCode,
-      charRow,
       charText,
       bgmCandidates: bgmRows,
       borrowedWarn,
@@ -569,7 +556,8 @@ export class LegacyRegenService {
     lines.push('【脚本固定参数】');
     lines.push(`国家：${ctx.countryName}（${ctx.scriptRow.countryCode}）`);
     lines.push(`语言：${ctx.langName}（${ctx.scriptRow.langCode}），本地语言口播必须使用该语言`);
-    lines.push(`人物：${ctx.charText || '无'}`);
+    lines.push(`人物：${ctx.charText || '按国家与场景自行设定 25–32 岁本地微胖女性，非孕肚'}`);
+    lines.push('人物设定随脚本现场产出并写入 char_desc，不从人物库取、不写 char_id；' + '音色按国家取 voice_code。');
     lines.push(`钩子类型：${ctx.scriptRow.hookType}`);
     lines.push(`语速：${ctx.scriptRow.speed}`);
     if (ctx.scriptRow.stressWords) lines.push(`重音词：${ctx.scriptRow.stressWords}`);
