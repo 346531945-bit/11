@@ -66,6 +66,7 @@ import type {
 } from '@shared/api.interface';
 import ImportDialog from './ImportDialog';
 import VideoDetailDrawer from './VideoDetailDrawer';
+import { useNavigate } from 'react-router-dom';
 
 const PAGE_SIZE = 10;
 
@@ -102,6 +103,7 @@ const scriptVariant = (
 };
 
 const VideosTab: React.FC = () => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [creatorId, setCreatorId] = useState('');
@@ -878,14 +880,36 @@ const VideosTab: React.FC = () => {
                         </Badge>
                       </td>
                       <td className="px-4 py-3">
-                        <Badge variant={analysisVariant(video.analysisStatus)}>
+                        <Badge
+                          variant={analysisVariant(video.analysisStatus)}
+                          title={video.errorMessage || undefined}
+                        >
                           {CREATIVE_ANALYSIS_STATUS_LABELS[video.analysisStatus]}
                         </Badge>
+                        {video.analysisStatus === 'failed' && video.errorMessage && (
+                          <div
+                            className="text-xs text-destructive mt-1 line-clamp-2 max-w-[200px]"
+                            title={video.errorMessage}
+                          >
+                            {video.errorMessage}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3">
-                        <Badge variant={scriptVariant(video.scriptStatus)}>
+                        <Badge
+                          variant={scriptVariant(video.scriptStatus)}
+                          title={video.errorMessage || undefined}
+                        >
                           {CREATIVE_SCRIPT_STATUS_LABELS[video.scriptStatus]}
                         </Badge>
+                        {video.scriptStatus === 'failed' && video.errorMessage && (
+                          <div
+                            className="text-xs text-destructive mt-1 line-clamp-2 max-w-[200px]"
+                            title={video.errorMessage}
+                          >
+                            {video.errorMessage}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">
                         {video.generatedScriptIds?.length || 0}
@@ -920,13 +944,27 @@ const VideosTab: React.FC = () => {
                               <RefreshCw className="w-4 h-4" />
                             </Button>
                           )}
+                          {(video.generatedScriptIds ?? []).length > 0 && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() =>
+                                navigate(
+                                  `/scripts-v2?scriptId=${encodeURIComponent(video.generatedScriptIds[0])}`,
+                                )
+                              }
+                              aria-label="在脚本库查看脚本"
+                            >
+                              <FileText className="w-4 h-4" />
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant="ghost"
                             onClick={() => handleOpenDetail(video.id)}
-                            aria-label="查看脚本"
+                            aria-label="查看详情"
                           >
-                            <FileText className="w-4 h-4" />
+                            <PlayCircle className="w-4 h-4" />
                           </Button>
                           <Button
                             size="sm"

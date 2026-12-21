@@ -3377,6 +3377,14 @@ export interface CreativeTrackingRun {
   startedAt?: string;
   completedAt?: string;
   createdAt: string;
+  /** 分析成功 / 失败条数（按批次日期回查视频记录） */
+  analysisSucceeded?: number;
+  analysisFailed?: number;
+  /** 脚本生成成功 / 失败条数 */
+  scriptSucceeded?: number;
+  scriptFailed?: number;
+  /** 批次耗时（秒） */
+  durationSec?: number | null;
 }
 
 export interface CreatorListQuery {

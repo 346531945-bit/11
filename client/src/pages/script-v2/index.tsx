@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ChevronDown,
   ChevronLeft,
@@ -117,11 +117,20 @@ const ScriptV2ListPage: React.FC = () => {
   const [meta, setMeta] = useState<ScriptMeta | null>(null);
   const [products, setProducts] = useState<Array<{ sku: string; productName: string; categoryCode: string; imageCount?: number }>>([]);
 
+  const [searchParams] = useSearchParams();
+  // 从创意采集等页面跳转时可带 ?scriptId= 定位单条脚本，或 ?sku= 按货号过滤
+  const scriptIdParam = searchParams.get('scriptId') || '';
+  const skuParam = searchParams.get('sku') || '';
+
   const [keywordDraft, setKeywordDraft] = useState('');
-  const [applied, setApplied] = useState<AppliedFilters>(EMPTY_FILTERS);
+  const [applied, setApplied] = useState<AppliedFilters>(() => ({
+    ...EMPTY_FILTERS,
+    keyword: scriptIdParam,
+    sku: skuParam,
+  }));
 
   const [activeTab, setActiveTab] = useState<'list' | 'template'>('list');
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(scriptIdParam || null);
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState<CreateForm>(EMPTY_CREATE);
   const [creating, setCreating] = useState(false);
@@ -162,6 +171,10 @@ const ScriptV2ListPage: React.FC = () => {
       });
       setItems(res.items ?? []);
       setTotal(res.total ?? 0);
+      if (scriptIdParam) {
+        const hit = (res.items ?? []).find((it) => it.scriptId === scriptIdParam);
+        if (hit) setExpandedId(hit.scriptId);
+      }
     } catch (err) {
       toast.error(getApiErrorMessage(err, '加载脚本列表失败'));
     } finally {

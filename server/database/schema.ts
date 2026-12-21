@@ -617,7 +617,7 @@ export const creativeVideos = pgTable("creative_videos", {
    * @type { productId?: string; productCode?: string; productName?: string; category?: string; market?: string; thumbnail?: string; matchScore?: number; matchReasons?: string[] }[]
    */
   matchedProducts: jsonb("matched_products").notNull().default('[]'),
-  generatedScriptIds: uuid("generated_script_ids").array().notNull().default([]),
+  generatedScriptIds: text("generated_script_ids").array().notNull().default([]),
   errorMessage: text("error_message").notNull(),
   retryCount: integer("retry_count").notNull().default(0),
   batchDate: date("batch_date"),

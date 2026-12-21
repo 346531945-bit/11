@@ -55,25 +55,53 @@ import {
 } from '@shared/api.interface';
 import { ProductMatcherService } from '../scripts/product-matcher.service';
 import { VideoStructureAnalyzerService } from '../video-analysis/video-structure-analyzer.service';
-import { ScriptGeneratorService } from '../video-analysis/script-generator.service';
 import { UnifiedAiService } from '../ai-service/unified-ai.service';
 import { extractJsonFromText } from '@server/common/utils/json-extract.util';
-import {
-  extractPostgresErrorCode,
-  PG_UNIQUE_VIOLATION,
-} from '@server/common/utils/postgres-error';
-import { ScriptsService } from '../scripts/scripts.service';
-import { CreateScriptDto } from '../scripts/dto/create-script.dto';
 import {
   normalizeMatchedProducts,
   normalizeVideoAnalysisStructure,
 } from '@server/common/normalize/jsonb-normalize';
+import {
+  product as appProduct,
+  bgm as appBgm,
+  script as appScript,
+} from '@server/database/schema_spec';
+import { ScriptV2Service, HOOK_TYPE_OPTIONS } from '../script-v2/script-v2.service';
 
 function formatDateStr(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
+}
+
+/** v2 分镜载荷（与 app.script_shot 字段对齐） */
+interface RawV2Shot {
+  shotNo: number;
+  duration: number;
+  sceneName: string;
+  sceneDesc: string;
+  shotSize: string;
+  camera: string;
+  transition: string;
+  visualDesc: string;
+  action: string;
+  voiceTextCn: string;
+  voiceTextLocal: string;
+  stickerText: string;
+  refNeed: string;
+  sfx: string;
+  postIntent: string;
+}
+
+/** v2 脚本主表载荷 */
+interface ParsedV2Script {
+  title: string;
+  charDesc: string;
+  styling: string;
+  hookType: string;
+  stressWords: string[];
+  shots: RawV2Shot[];
 }
 
 function parsePlatformAndVideoId(
@@ -155,9 +183,8 @@ export class CreativeTrackingService {
     @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
     private readonly fileService: FileService,
     private readonly productMatcherService: ProductMatcherService,
-    private readonly scriptsService: ScriptsService,
+    private readonly scriptV2Service: ScriptV2Service,
     private readonly videoStructureAnalyzer: VideoStructureAnalyzerService,
-    private readonly scriptGeneratorService: ScriptGeneratorService,
     private readonly unifiedAiService: UnifiedAiService,
     private readonly permissionService: PermissionService,
   ) {}
@@ -1151,20 +1178,195 @@ export class CreativeTrackingService {
     }
   }
 
-  // ========== Script Generation ==========
+  // ========== Script Generation（落 app.script + app.script_shot，与脚本库 v2 同构） ==========
+
+  /** 钩子类型归一化：把模型自由文本映射到 v2 钩子字典，命中不了默认「效果展示」 */
+  private normalizeHookType(raw: string): string {
+    const text = (raw || '').trim();
+    if (!text) return '效果展示';
+    if ((HOOK_TYPE_OPTIONS as readonly string[]).includes(text)) return text;
+    const rules: Array<[RegExp, string]> = [
+      [/痛点|烦恼|困扰|尴尬|勒痕|卷边|闷热|赘肉|小肚腩/, '痛点'],
+      [/对比|前后|反差|左右|同款对照/, '对比'],
+      [/提问|吗\?|么\?|怎么|为什么|如何|要不要/, '提问'],
+      [/场景|代入|日常|居家|出门|穿搭|通勤/, '场景代入'],
+      [/价格|优惠|便宜|划算|价位|性价比/, '价格'],
+      [/反常识|颠覆|居然|竟然|没想到|原来是/, '反常识'],
+      [/数字|多少|百分比|几斤|厘米|分钟/, '数字'],
+      [/悬念|秘密|隐藏|真相|揭秘|别划走/, '悬念'],
+      [/出镜|真人|本人|博主本人/, '真人出镜'],
+      [/奇幻|超现实|梦境/, '超现实奇幻'],
+      [/定格/, '定格奇观'],
+      [/换装|变装/, '创意换装'],
+      [/证言|测评|反馈|买家|评价|口碑|亲测/, '人物证言'],
+      [/挑战|健身|打卡/, '健身挑战'],
+      [/萌宠|宠物|猫咪|狗狗/, '萌宠趣味'],
+      [/视觉|冲击|惊艳|特写奇观/, '视觉冲击'],
+      [/购物|货架|下单|橱窗/, '购物场景创意'],
+      [/街头|路人|街拍/, '街头奇观'],
+      [/奇观|演示|展示|上身|效果/, '效果展示'],
+    ];
+    for (const [re, label] of rules) {
+      if (re.test(text)) return label;
+    }
+    return '效果展示';
+  }
+
+  /** 校验 v2 分镜硬规则，返回不合格原因；全部通过返回 null */
+  private validateV2Shots(shots: RawV2Shot[]): string | null {
+    if (!Array.isArray(shots) || shots.length < 4) {
+      return `分镜不能少于 4 镜（当前 ${Array.isArray(shots) ? shots.length : 0} 镜）`;
+    }
+    if (shots.length > 6) return `分镜不能多于 6 镜（当前 ${shots.length} 镜）`;
+    for (let i = 0; i < shots.length; i += 1) {
+      const s = shots[i];
+      const no = Number(s.shotNo) || i + 1;
+      const dur = Number(s.duration);
+      if (!Number.isFinite(dur) || dur <= 0) return `第 ${no} 镜时长必须大于 0`;
+      if (dur > 5) return `第 ${no} 镜时长不能超过 5 秒（当前 ${dur}s）`;
+      if (!String(s.sceneName || '').trim()) return `第 ${no} 镜场景名不能为空`;
+      if (!String(s.voiceTextCn || '').trim()) return `第 ${no} 镜中文口播不能为空`;
+      if (!String(s.voiceTextLocal || '').trim()) return `第 ${no} 镜越南语口播不能为空`;
+      const sticker = String(s.stickerText || '').trim();
+      if (/[\s,，、;；]/.test(sticker)) {
+        return `第 ${no} 镜贴纸只能一个关键词，不能含空格或逗号`;
+      }
+    }
+    return null;
+  }
+
+  /** 归一化模型返回的 v2 脚本载荷，补齐兜底字段 */
+  private normalizeParsedScript(json: Record<string, unknown>): ParsedV2Script {
+    const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+    const title = str(json.title);
+    const charDesc = str(json.charDesc) || str(json.characterSetting) ||
+      '25–30 岁越南本地女性，微胖身形，腰腹与大腿允许自然轮廓，严禁孕肚；自然淡妆，搭配素色贴身连衣裙与浅色家居上衣；场景为居家卧室与穿衣镜前；服装、道具与背景均无品牌、Logo、水印或文字标识。';
+    const styling = str(json.styling) || str(json.sceneStyle) ||
+      '居家卧室与穿衣镜前场景，素色贴身连衣裙搭配浅色家居上衣，自然光，干净无杂物背景。';
+    const hookType = str(json.hookType);
+    const rawWords = Array.isArray(json.stressWords) ? json.stressWords : [];
+    const stressWords = rawWords
+      .filter((w): w is string => typeof w === 'string' && w.trim().length > 0)
+      .map((w) => w.trim())
+      .slice(0, 6);
+
+    const rawShots = Array.isArray(json.shots) ? json.shots : [];
+    const shots: RawV2Shot[] = rawShots.slice(0, 6).map((raw, idx) => {
+      const o = (raw ?? {}) as Record<string, unknown>;
+      const durNum = Number(o.duration);
+      const duration = Number.isFinite(durNum) && durNum > 0 ? durNum : 3.5;
+      const fallback = (v: unknown, dft: string) => {
+        const t = typeof v === 'string' ? v.trim() : '';
+        return t || dft;
+      };
+      return {
+        shotNo: idx + 1,
+        duration: duration > 5 ? 5 : duration,
+        sceneName: fallback(o.sceneName, `场景 ${idx + 1}`),
+        sceneDesc: fallback(o.sceneDesc, ''),
+        shotSize: fallback(o.shotSize, '中景'),
+        camera: fallback(o.camera, '平视固定'),
+        transition: fallback(o.transition, '切'),
+        visualDesc: fallback(o.visualDesc, fallback(o.description, '')),
+        action: fallback(o.action, '自然站立，看向镜头'),
+        voiceTextCn: fallback(o.voiceTextCn, fallback(o.voiceTextChinese, '')),
+        voiceTextLocal: fallback(o.voiceTextLocal, fallback(o.voiceTextVi, '')),
+        stickerText: fallback(o.stickerText, ''),
+        refNeed: fallback(o.refNeed, ''),
+        sfx: fallback(o.sfx, fallback(o.soundEffect, '无')),
+        postIntent: fallback(o.postIntent, ''),
+      };
+    });
+
+    return { title, charDesc, styling, hookType, stressWords, shots };
+  }
+
+  /** 构造中越双语 v2 脚本生成 prompt */
+  private buildBilingualScriptMessages(
+    productCtx: {
+      sku: string;
+      productName: string;
+      category: string;
+      matchScore: number;
+      sellingPoints: string[];
+      painPoints: string[];
+      usageScenario: string;
+      targetAudience: string;
+      referenceNarration: string;
+      referenceStructure: string;
+      referenceHook: string;
+    },
+    structure: VideoAnalysisStructure,
+    correctionReason: string,
+  ): Array<{ role: 'system' | 'user'; content: string }> {
+    const hookDict = HOOK_TYPE_OPTIONS.join('/');
+    const systemPrompt = [
+      '你是资深越南市场短视频脚本策划师，负责把采集到的爆款创意结构迁移到指定塑身衣产品上，产出可直接进入生产线的中越双语脚本。',
+      '',
+      '【硬性规则】',
+      '1. 产出中越双语：每镜 voiceTextCn 为中文母版口播，voiceTextLocal 为对应越南语口播；不得只给一种语言。',
+      '2. 脚本不引用人物库，人物设定写在 charDesc 里；charDesc、styling 必须非空。',
+      '3. hookType 必须从以下字典里选一个最贴近的：' + hookDict + '。',
+      '4. 分镜 4–6 镜，单镜时长 2.5–5 秒；贴纸 stickerText 只能是单个词组，不含空格、逗号、顿号、分号。',
+      '5. 只迁移创意结构、节奏与视觉套路，不写硬广推销台词；自然像真实博主分享感受。',
+      '6. 人物为 25–30 岁越南本地微胖女性，允许腰腹大腿自然轮廓，严禁孕肚；不展示私密部位；画面不出现品牌、Logo、水印、文字标识。',
+      '7. 只输出合法 JSON 对象，不要 Markdown 代码块、不要解释文字。',
+      '',
+      '【JSON 输出字段】',
+      '- title: 中文脚本标题（产品卖点 + 越南市场，不超过 30 字）',
+      '- charDesc: 人物设定文本（年龄、身形、妆容、发型、穿搭、场景，非空）',
+      '- styling: 造型与场景描述（非空）',
+      '- hookType: 字典内的钩子类型',
+      '- stressWords: 3–6 个中文关键词（数组）',
+      '- shots: 分镜数组，每镜字段：',
+      '  shotNo(镜号,从1递增) / duration(秒,2.5–5) / sceneName(场景名) / sceneDesc(场景描述) / shotSize(景别) / camera(机位) / transition(转场) / visualDesc(画面描述) / action(人物动作) / voiceTextCn(中文口播) / voiceTextLocal(越南语口播) / stickerText(单个贴纸词组,可空) / refNeed(素材缺口说明) / sfx(音效) / postIntent(镜头意图)',
+    ].join('\n');
+
+    const userPrompt = [
+      '【目标产品】',
+      `货号：${productCtx.sku}`,
+      `品名：${productCtx.productName}`,
+      `类目：${productCtx.category}`,
+      `匹配分：${productCtx.matchScore ?? '-'}`,
+      productCtx.sellingPoints.length ? `卖点：${productCtx.sellingPoints.join('、')}` : '',
+      productCtx.painPoints.length ? `痛点：${productCtx.painPoints.join('、')}` : '',
+      productCtx.usageScenario ? `使用场景：${productCtx.usageScenario}` : '',
+      productCtx.targetAudience ? `目标人群：${productCtx.targetAudience}` : '',
+      '',
+      '【参考视频创意结构】',
+      productCtx.referenceHook ? `钩子：${productCtx.referenceHook}` : '',
+      productCtx.referenceStructure ? `整体结构：${productCtx.referenceStructure}` : '',
+      structure.pacing ? `节奏：${structure.pacing}` : '',
+      structure.transitionStyle ? `转场：${structure.transitionStyle}` : '',
+      structure.keyMoments?.length ? `记忆点：${structure.keyMoments.join('、')}` : '',
+      productCtx.referenceNarration ? `参考口播：${productCtx.referenceNarration}` : '',
+      '',
+      '【要求】基于以上信息生成一条 4–6 镜的中越双语越南市场脚本，严格按上述 JSON 字段输出。',
+      correctionReason ? `【上一轮不合格，需修正】${correctionReason}` : '',
+    ].filter((line) => line !== '').join('\n');
+
+    return [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt },
+    ];
+  }
 
   private async generateScriptForVideo(
     id: string,
     userId: string,
     scriptModel?: string,
   ): Promise<void> {
+    const markDone = async (status: 'none' | 'failed', reason: string) => {
+      await this.db
+        .update(creativeVideos)
+        .set({ scriptStatus: status, errorMessage: reason, updatedBy: userId })
+        .where(eq(creativeVideos.id, id));
+    };
+
     try {
       await this.db
         .update(creativeVideos)
-        .set({
-          scriptStatus: 'generating',
-          updatedBy: userId,
-        })
+        .set({ scriptStatus: 'generating', updatedBy: userId })
         .where(eq(creativeVideos.id, id));
 
       const videoRow = await this.db
@@ -1175,278 +1377,162 @@ export class CreativeTrackingService {
       if (videoRow.length === 0) return;
       const video = videoRow[0];
 
-      const analysisStructure = normalizeVideoAnalysisStructure(
-        video.analysisStructure,
-      );
-      const matchedProducts =
-        (video.matchedProducts as MatchedProduct[]) || [];
+      const analysisStructure = normalizeVideoAnalysisStructure(video.analysisStructure);
+      const matchedProducts = (video.matchedProducts as MatchedProduct[]) || [];
 
-      // 目标语言：创意采集固定为中文（后续如需加选择器再扩展）
-      const targetLang = '中文';
-      const targetTtsLang = 'zh';
+      // 1) 产品匹配：无候选或货号在产品库不存在 → 不生成
+      if (matchedProducts.length === 0) {
+        await markDone('none', '未匹配到产品，请先在产品库建档后再生成脚本');
+        return;
+      }
+      const top = matchedProducts[0];
+      const sku = (top.productCode || '').trim();
+      if (!sku) {
+        await markDone('none', '未匹配到有效产品货号，请先在产品库建档');
+        return;
+      }
+      const [productRow] = await this.db
+        .select({
+          sku: appProduct.sku,
+          productName: appProduct.productName,
+          categoryCode: appProduct.categoryCode,
+        })
+        .from(appProduct)
+        .where(and(eq(appProduct.sku, sku), eq(appProduct.isDeleted, false)))
+        .limit(1);
+      if (!productRow) {
+        await markDone('none', `未匹配到产品，请先在产品库建档（货号 ${sku} 不存在或已下架）`);
+        return;
+      }
 
-      // 前 3 个产品的 productCode（仅货号，不带名称/分类/分数）
-      const topProductCodes = matchedProducts
-        .slice(0, 3)
-        .map((p: MatchedProduct) => p.productCode);
-
-      // 生成外部编号 CN-SHAPEWEAR-YYYYMMDD-seq
-      const today = new Date();
-      const todayStr = formatDateStr(today);
-      const ymd = todayStr.replace(/-/g, '');
-
-      // 按当日 scripts 表 externalCode 前缀计数，保证幂等并发安全（事务内读取可能同号，创建失败时重试）
-      const scriptCountResult = await this.db.execute(sql<{ count: string }>`
-        SELECT count(*) AS count
-        FROM scripts
-        WHERE localization::jsonb->>'externalCode' LIKE ${`CN-SHAPEWEAR-${ymd}-%`}
-      `);
-      const currentCount = Number(scriptCountResult[0]?.count ?? 0);
-      const seq = currentCount + 1;
-      const externalCode = `CN-SHAPEWEAR-${ymd}-${String(seq).padStart(3, '0')}`;
-
-      const fixedNegativePrompts = [
-        'ruler',
-        'props',
-        'decorations',
-        'extra people',
-        'chinese text watermark',
-        'deformed limbs',
-        'extra fingers',
-        'distorted face',
-        'text',
-        'watermark',
-        'logo',
-      ];
-
-      // 构造 prompt
-      const systemPrompt = [
-        '你是一位资深短视频创意脚本策划师，擅长将爆款视频的创意结构迁移到新产品上。',
-        '你的任务是：基于提供的创意分析结构和匹配到的产品，生成一条中文塑身衣创意短视频脚本。',
-        '',
-        '【核心原则 - 必须严格遵守】',
-        '1. 只做创意类短视频脚本，迁移视觉套路/叙事结构/钩子/反差/转场/记忆点。',
-        '2. 禁止生硬的带货口播话术、硬广推销台词；要自然、像真实博主分享感受。',
-        '3. 产品是塑身衣（shapewear / bodysuit），语言' + targetLang + '。',
-        '4. 无口播的纯画面镜头，台词项标注「无口播/纯画面」，不要编造台词。',
-        '',
-        '【输出格式】必须输出合法 JSON，不要任何多余文字。JSON 包含以下字段：',
-        '- title: 脚本标题（' + targetLang + '）',
-        '- description: 脚本简述（中文）',
-        '- hookType: 钩子类型',
-        '- shotCount: 分镜数（数字，如 5）',
-        '- category: 类目（如 "塑身衣"）',
-        '- masterStructure: 整体结构对象 { hookType, overallStructure, shotCount, lensLanguage, transitionStyle, bgmStyle }',
-        '- localization: 本地化对象 { narrationLanguage: "' + targetTtsLang + '", characterSetting, sceneStyle, voiceTimbre, subtitleStyle, speechRate, externalCode }',
-        '- shots: 分镜数组（5-6 个分镜），每个分镜必须包含以下 9 项字段：',
-        '  shotType: 镜头/机位',
-        '  shotAngle: 景别',
-        '  description: 画面描述（视觉细节）',
-        '  action: 人物动作',
-        '  expression: 人物表情',
-        '  dialogueOriginal: 台词口播（' + targetLang + '，纯画面镜写「无口播/纯画面」）',
-        '  dialogueChinese: 台词中文对照（纯画面镜写「无口播/纯画面」）',
-        '  subtitle: 字幕（' + targetLang + '）',
-        '  soundEffect: 音效（无则写「无」）',
-        '  transition: 转场',
-        '- fullNarration: 完整' + targetLang + '口播全文',
-        '- negativePrompts: 负面提示词数组',
-        '- callToAction: 行动号召（' + targetLang + '）',
-        '- relatedProductCode: 第一个产品的货号',
-        '',
-        '【视频参数】',
-        '- 语言：' + targetLang,
-        '- 分镜数：5-6 镜',
-        '',
-        `【产品货号（前3个，仅SPU）】${topProductCodes.join('、') || '无'}`,
-        `【外部编号】${externalCode}`,
-      ].join('\n');
-
-      const userPrompt = [
-        '【创意分析结构】',
-        JSON.stringify(analysisStructure, null, 2),
-        '',
-        '【匹配产品货号列表】',
-        topProductCodes.length > 0
-          ? topProductCodes.join('\n')
-          : '无匹配产品',
-        '',
-        '请根据以上信息生成' + targetLang + '塑身衣创意脚本，严格按照格式输出 JSON。',
-        '注意：只迁移创意结构和视觉套路，不写硬广，不输出产品名称、分类、成本等信息。',
-      ].join('\n');
-
-      // 调用公共脚本生成服务（自定义 prompt 模式）
-      // AI 生成结果为自由结构 JSON，generateWithCustomPrompt 返回值泛型未精确限定，
-      // 经字段级兜底（normalizeShots 等）后使用，此处断言标注已知形状
-      const parsed = await this.scriptGeneratorService.generateWithCustomPrompt(
-        [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-        0.8,
-        scriptModel,
-      ) as unknown as {
-        title: string;
-        description: string;
-        hookType: string;
-        duration: string;
-        category: string;
-        masterStructure: MasterStructure;
-        localization: Localization & { externalCode?: string };
-        shots: Array<Record<string, unknown>>;
-        fullNarration: string;
-        negativePrompts: string[];
-        callToAction: string;
-        relatedProductCode: string;
+      const productCtx = {
+        sku: productRow.sku,
+        productName: productRow.productName,
+        category: productRow.categoryCode,
+        matchScore: top.matchScore,
+        sellingPoints: analysisStructure.sellingPoints || [],
+        painPoints: analysisStructure.painPoints || [],
+        usageScenario: analysisStructure.usageScenario || '',
+        targetAudience: analysisStructure.targetAudienceDesc || '',
+        referenceNarration: analysisStructure.fullNarration || video.asrText || '',
+        referenceStructure: analysisStructure.overallStructure || '',
+        referenceHook: analysisStructure.hookType || '',
       };
 
-      // 分镜 9 项字段兜底补齐（走公共工具方法）
-      const normalizedShots = this.scriptGeneratorService.normalizeShots(
-        parsed.shots,
-        {
-          maxShots: 6,
-          defaultShotType: '固定镜头',
-          defaultShotAngle: '中景',
-          defaultDuration: '5s',
-          defaultAction: '自然站立',
-          defaultExpression: '自然',
-          defaultSoundEffect: '无',
-          defaultTransition: '切',
-          emptyDialogueLabel: '无口播/纯画面',
-        },
-      );
-
-      // 负面提示词合并去重（走公共工具方法）
-      const modelNegatives: string[] = Array.isArray(parsed.negativePrompts)
-        ? parsed.negativePrompts.filter(
-            (s: unknown): s is string => typeof s === 'string' && s.length > 0,
-          )
-        : [];
-      const mergedNegatives = this.scriptGeneratorService.mergeNegativePrompts(
-        modelNegatives,
-        fixedNegativePrompts,
-      );
-
-      // 调用 ScriptsService.create 写入 scripts 表，externalCode 并发冲突时重试递增
-      let currentSeq = seq;
-      let currentExternalCode = externalCode;
-      let createdScript: Awaited<ReturnType<typeof this.scriptsService.create>> | null = null;
-      const maxRetries = 10;
-
-      for (let attempt = 0; attempt < maxRetries; attempt += 1) {
-        // 国家段：用 AI 返回值，无则留空/默认值；不记市场标签，不做市场绑定
-        const rawLoc = parsed.localization ?? ({} as Localization);
-        const localization: Localization & { externalCode?: string; subtitleAnimation?: string } = {
-          narrationLanguage: typeof rawLoc.narrationLanguage === 'string' && rawLoc.narrationLanguage
-            ? rawLoc.narrationLanguage
-            : '中文',
-          subtitleLanguage: typeof rawLoc.subtitleLanguage === 'string' && rawLoc.subtitleLanguage
-            ? rawLoc.subtitleLanguage
-            : '中文',
-          nationality: typeof rawLoc.nationality === 'string' ? rawLoc.nationality : '',
-          characterSetting: typeof rawLoc.characterSetting === 'string' ? rawLoc.characterSetting : '',
-          sceneStyle: typeof rawLoc.sceneStyle === 'string' ? rawLoc.sceneStyle : '',
-          voiceTimbre: typeof rawLoc.voiceTimbre === 'string' ? rawLoc.voiceTimbre : '',
-          subtitleStyle: typeof rawLoc.subtitleStyle === 'string' ? rawLoc.subtitleStyle : '',
-          speechRate: typeof rawLoc.speechRate === 'string' ? rawLoc.speechRate : '',
-          subtitleAnimation: 'fade',
-          highlights: Array.isArray(rawLoc.highlights)
-            ? rawLoc.highlights.filter((s: unknown): s is string => typeof s === 'string')
-            : [],
-          stickers: Array.isArray(rawLoc.stickers) ? rawLoc.stickers : [],
-          externalCode: currentExternalCode,
-        };
-
-        const createDto = {
-          // source 字段在 CreateScriptDto 中是字面量联合类型，'creative_tracking'
-          // 是合法值但 TS 因 DTO 内联联合推导不出，断言明确标注合法取值
-          source: 'creative_tracking' as unknown as CreateScriptDto['source'],
-          // 创意采集分析的是中文博主视频内容，market 固定为 cn 是合理硬编码
-          market: 'cn',
-          status: 'completed',
-          title: parsed.title,
-          description: parsed.description,
-          category: parsed.category || '塑身衣',
-          duration: parsed.duration || '35s',
-          hookType: parsed.hookType,
-          masterStructure: parsed.masterStructure,
-          localization,
-          shots: normalizedShots,
-          fullNarration: parsed.fullNarration,
-          negativePrompts: mergedNegatives,
-          relatedProductCode:
-            parsed.relatedProductCode || topProductCodes[0] || '',
-          callToAction: parsed.callToAction || '',
-          stickerConfig: {},
-        } as unknown as CreateScriptDto & {
-          callToAction?: string;
-          stickerConfig?: Record<string, unknown>;
-        };
-
-        try {
-          createdScript = await this.scriptsService.create(createDto, userId);
-          break;
-        } catch (insertErr: unknown) {
-          const pgCode = extractPostgresErrorCode(insertErr);
-          if (pgCode === PG_UNIQUE_VIOLATION) {
-            const msg =
-              insertErr instanceof Error ? insertErr.message : String(insertErr);
-            if (msg.includes('external_code') || msg.includes('externalCode')) {
-              currentSeq += 1;
-              currentExternalCode = `CN-SHAPEWEAR-${ymd}-${String(currentSeq).padStart(3, '0')}`;
-              this.logger.warn(
-                `[creative-tracking][${id}] externalCode 冲突，重试: ${currentExternalCode} (attempt ${attempt + 1}/${maxRetries})`,
-              );
-              continue;
-            }
-          }
-          throw insertErr;
-        }
-      }
-
-      if (!createdScript) {
-        throw new BadRequestException(
-          `外部编号重试 ${maxRetries} 次仍冲突，请稍后重试`,
+      // 2) 调 LLM 生成中越双语 v2 脚本；硬规则不合格重试一次
+      let parsed: ParsedV2Script | null = null;
+      let lastReason = '';
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const messages = this.buildBilingualScriptMessages(
+          productCtx,
+          analysisStructure,
+          attempt > 0 ? lastReason : '',
+        );
+        const aiResult = await this.unifiedAiService.callChat(
+          'text_viral_custom_prompt',
+          messages,
+          { temperature: 0.8, model: scriptModel },
+        );
+        const rawText = aiResult.result?.text || '';
+        if (!rawText) throw new BadRequestException('脚本生成模型返回为空');
+        const parsedJson = extractJsonFromText(rawText);
+        if (!parsedJson) throw new BadRequestException('脚本生成结果解析失败');
+        parsed = this.normalizeParsedScript(parsedJson);
+        const reason = this.validateV2Shots(parsed.shots);
+        if (!reason) break;
+        lastReason = reason;
+        this.logger.warn(
+          `[creative-tracking][${id}] 脚本第 ${attempt + 1} 轮校验不合格: ${reason}`,
         );
       }
+      if (!parsed) throw new BadRequestException('脚本生成结果为空');
+      const shotReason = this.validateV2Shots(parsed.shots);
+      if (shotReason) throw new BadRequestException(`分镜校验未通过：${shotReason}`);
 
-      // 追加 generated_script_ids
+      // 3) 默认 BGM：取库内第一个未停用 BGM
+      const [bgmRow] = await this.db
+        .select({ bgmId: appBgm.bgmId })
+        .from(appBgm)
+        .where(eq(appBgm.isDeleted, false))
+        .orderBy(asc(appBgm.bgmId))
+        .limit(1);
+      const bgmId = bgmRow?.bgmId || 'BGM-005';
+
+      // 4) 落 v2 主表 → 分镜整表写入 → root_script_id 自指
+      const createBody = {
+        title: parsed.title || `${productRow.productName}·创意采集脚本`,
+        sku: productRow.sku,
+        countryCode: 'vn',
+        langCode: 'vi',
+        voiceCode: 'vi-VN-HoaiMyNeural',
+        speed: '1.0',
+        styling: parsed.styling,
+        bgmId,
+        hookType: this.normalizeHookType(parsed.hookType),
+        charDesc: parsed.charDesc,
+        source: '创意采集',
+        status: '草稿',
+        qualityScore: 5,
+        stressWords: parsed.stressWords.join('、'),
+        refVideoUrl: video.videoUrl || video.videoFilePath || null,
+      };
+      const created = await this.scriptV2Service.create(createBody);
+      await this.scriptV2Service.replaceShots(created.scriptId, parsed.shots);
+      await this.db
+        .update(appScript)
+        .set({ rootScriptId: created.scriptId })
+        .where(eq(appScript.scriptId, created.scriptId));
+
+      // 5) 回写视频记录（v2 script_id 为字符串编号，进文本数组）
       await this.db
         .update(creativeVideos)
         .set({
           scriptStatus: 'succeeded',
-          generatedScriptIds: sql`array_append(${creativeVideos.generatedScriptIds}, ${createdScript.id}::uuid)`,
+          generatedScriptIds: sql`array_append(${creativeVideos.generatedScriptIds}, ${created.scriptId}::text)`,
+          errorMessage: '',
           updatedBy: userId,
         })
         .where(eq(creativeVideos.id, id));
 
       this.logger.log(
-        `[creative-tracking][${id}] 脚本生成成功: ${createdScript.code}`,
+        `[creative-tracking][${id}] 脚本生成成功: ${created.scriptId}（sku=${productRow.sku}，分镜 ${parsed.shots.length}）`,
       );
     } catch (error: unknown) {
-      const errorMsg =
-        error instanceof Error ? error.message : String(error);
-      this.logger.error(
-        `[creative-tracking][${id}] 脚本生成失败: ${errorMsg}`,
-      );
-      await this.db
-        .update(creativeVideos)
-        .set({
-          scriptStatus: 'failed',
-          errorMessage: sql`${creativeVideos.errorMessage} || ${`\n脚本生成失败：${errorMsg}`}`,
-        })
-        .where(eq(creativeVideos.id, id));
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      this.logger.error(`[creative-tracking][${id}] 脚本生成失败: ${errorMsg}`);
+      await markDone('failed', `脚本生成失败：${errorMsg}`);
     }
   }
 
+
   // ========== Runs / Batches ==========
 
-  private toRun(row: typeof creativeTrackingRuns.$inferSelect): CreativeTrackingRun {
+  /** 按批次日期回查视频记录，统计分析 / 脚本成功失败条数与耗时 */
+  private async enrichRun(row: typeof creativeTrackingRuns.$inferSelect): Promise<CreativeTrackingRun> {
     const creatorResults =
       (row.creatorResults as CreativeTrackingRun['creatorResults']) || {};
+    const runDate = String(row.runDate);
+    const rows = await this.db
+      .select({
+        analysisStatus: creativeVideos.analysisStatus,
+        scriptStatus: creativeVideos.scriptStatus,
+      })
+      .from(creativeVideos)
+      .where(eq(creativeVideos.batchDate, runDate));
+
+    const analysisSucceeded = rows.filter((r) => r.analysisStatus === 'succeeded').length;
+    const analysisFailed = rows.filter((r) => r.analysisStatus === 'failed').length;
+    const scriptSucceeded = rows.filter((r) => r.scriptStatus === 'succeeded').length;
+    const scriptFailed = rows.filter((r) => r.scriptStatus === 'failed').length;
+
+    let durationSec: number | null = null;
+    if (row.startedAt && row.completedAt) {
+      durationSec = Math.max(0, Math.round((row.completedAt.getTime() - row.startedAt.getTime()) / 1000));
+    }
+
     return {
       id: row.id,
-      runDate: String(row.runDate),
+      runDate,
       status: row.status as CreativeRunStatus,
       totalNewVideos: row.totalNewVideos,
       scriptsGenerated: row.scriptsGenerated,
@@ -1455,6 +1541,11 @@ export class CreativeTrackingService {
       startedAt: row.startedAt ? row.startedAt.toISOString() : undefined,
       completedAt: row.completedAt ? row.completedAt.toISOString() : undefined,
       createdAt: row.createdAt.toISOString(),
+      analysisSucceeded,
+      analysisFailed,
+      scriptSucceeded,
+      scriptFailed,
+      durationSec,
     };
   }
 
@@ -1480,8 +1571,9 @@ export class CreativeTrackingService {
       this.db.select({ count: count() }).from(creativeTrackingRuns),
     ]);
 
+    const items = await Promise.all(rows.map((r) => this.enrichRun(r)));
     return {
-      items: rows.map((r) => this.toRun(r)),
+      items,
       total: Number(totalResult[0]?.count ?? 0),
       page,
       pageSize,
@@ -1495,7 +1587,7 @@ export class CreativeTrackingService {
       .where(eq(creativeTrackingRuns.id, id))
       .limit(1);
     if (rows.length === 0) throw new NotFoundException('批次不存在');
-    return this.toRun(rows[0]);
+    return this.enrichRun(rows[0]);
   }
 
   async runDaily(userId: string): Promise<CreativeTrackingRun> {
@@ -1512,7 +1604,7 @@ export class CreativeTrackingService {
       const run = existing[0];
       // completed 状态 → 直接返回
       if (run.status === 'completed') {
-        return this.toRun(run);
+        return this.enrichRun(run);
       }
       // failed 或其他状态 → 更新为 running 重新开始
       const [updated] = await this.db
@@ -1527,7 +1619,7 @@ export class CreativeTrackingService {
         .where(eq(creativeTrackingRuns.id, run.id))
         .returning();
       void this.processDailyRun(updated.id, userId);
-      return this.toRun(updated);
+      return this.enrichRun(updated);
     }
 
     // 新建 running 批次
@@ -1549,7 +1641,7 @@ export class CreativeTrackingService {
 
     if (row) {
       void this.processDailyRun(row.id, userId);
-      return this.toRun(row);
+      return this.enrichRun(row);
     }
 
     // 并发插入冲突 → 重新读
@@ -1562,7 +1654,7 @@ export class CreativeTrackingService {
       throw new BadRequestException('创建每日批次失败');
     }
     void this.processDailyRun(rows[0].id, userId);
-    return this.toRun(rows[0]);
+    return this.enrichRun(rows[0]);
   }
 
   /**

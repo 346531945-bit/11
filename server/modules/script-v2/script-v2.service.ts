@@ -13,7 +13,7 @@ import {
 } from '@server/database/schema_spec';
 
 export const SCRIPT_STATUS_OPTIONS = ['草稿', '生成中', '已完成', '失败', '已投产'] as const;
-export const SCRIPT_SOURCE_OPTIONS = ['人工', 'AI生成', 'AI重生', '爆款复刻', '裂变'] as const;
+export const SCRIPT_SOURCE_OPTIONS = ['人工', 'AI生成', 'AI重生', '爆款复刻', '裂变', '创意采集'] as const;
 export const HOOK_TYPE_OPTIONS = [
   '效果展示',
   '痛点',
@@ -162,7 +162,7 @@ export class ScriptV2Service {
 
   private assertSource(v: string) {
     if (!SCRIPT_SOURCE_OPTIONS.includes(v as (typeof SCRIPT_SOURCE_OPTIONS)[number])) {
-      throw new BadRequestException('source 取值不合法，只能是：人工/AI生成/AI重生/爆款复刻/裂变');
+      throw new BadRequestException(`source 取值不合法，只能是：${SCRIPT_SOURCE_OPTIONS.join('/')}`);
     }
     return v;
   }

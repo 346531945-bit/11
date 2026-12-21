@@ -5,7 +5,7 @@ import type { MetaOption } from '@client/src/api/script-v2';
 export const SCRIPT_V2_STATUSES = ['草稿', '生成中', '已完成', '失败', '已投产'] as const;
 
 /** 来源固定取值 */
-export const SCRIPT_V2_SOURCES = ['人工', 'AI生成', '爆款复刻', '裂变'] as const;
+export const SCRIPT_V2_SOURCES = ['人工', 'AI生成', 'AI重生', '爆款复刻', '裂变', '创意采集'] as const;
 
 /** 语速固定取值 */
 export const SPEED_OPTIONS = ['0.9', '1.0', '1.1'] as const;

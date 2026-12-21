@@ -255,6 +255,25 @@ const RunsTab: React.FC = () => {
                         {run.scriptsGenerated}
                       </span>
                     </div>
+                    <div className="text-sm text-muted-foreground" title="分析成功 / 失败">
+                      分析{' '}
+                      <span className="text-foreground font-medium">
+                        {run.analysisSucceeded ?? 0}
+                      </span>
+                      <span className="text-destructive">/{run.analysisFailed ?? 0}</span>
+                    </div>
+                    <div className="text-sm text-muted-foreground" title="脚本成功 / 失败">
+                      脚本{' '}
+                      <span className="text-foreground font-medium">
+                        {run.scriptSucceeded ?? 0}
+                      </span>
+                      <span className="text-destructive">/{run.scriptFailed ?? 0}</span>
+                    </div>
+                    {run.durationSec != null && (
+                      <div className="text-xs text-muted-foreground">
+                        耗时 {formatDuration(run.durationSec)}
+                      </div>
+                    )}
                     <div className="text-xs text-muted-foreground ml-auto">
                       {run.startedAt
                         ? formatTime(run.startedAt)
@@ -393,6 +412,13 @@ function formatTime(iso: string): string {
   } catch {
     return iso;
   }
+}
+
+function formatDuration(sec: number): string {
+  if (sec < 60) return `${sec}s`;
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}m${s > 0 ? ` ${s}s` : ''}`;
 }
 
 // 引用 CREATIVE_RUN_STATUSES 避免未使用警告
