@@ -57,6 +57,7 @@ import { ProductMatcherService } from '../scripts/product-matcher.service';
 import { VideoStructureAnalyzerService } from '../video-analysis/video-structure-analyzer.service';
 import { UnifiedAiService } from '../ai-service/unified-ai.service';
 import { extractJsonFromText } from '@server/common/utils/json-extract.util';
+import { join } from 'path';
 import {
   normalizeMatchedProducts,
   normalizeVideoAnalysisStructure,
@@ -550,6 +551,16 @@ export class CreativeTrackingService {
     return result;
   }
 
+  /** 本地盘 `/uploads/...` 静态路径转抽帧/ASR 可读取的绝对路径；有 bucket 时保留对象存储写法 */
+  private resolveLocalFilePath(filePath: string, bucketId: string): string {
+    if (bucketId) return `${bucketId}/${filePath}`;
+    if (filePath.startsWith('/uploads/')) {
+      const root = process.env.UPLOAD_DIR || join(process.cwd(), 'uploads');
+      return join(root, filePath.slice('/uploads/'.length));
+    }
+    return filePath;
+  }
+
   async uploadVideo(
     fileBuffer: Buffer,
     fileName: string,
@@ -576,9 +587,10 @@ export class CreativeTrackingService {
     };
     const bucketId = fileInfo.bucket_id || fileInfo.bucketId || '';
     const filePath = fileInfo.file_path || fileInfo.filePath || '';
-    if (!bucketId || !filePath) {
+    if (!filePath) {
       throw new BadRequestException('文件上传失败，未返回有效路径');
     }
+    const videoFilePath = this.resolveLocalFilePath(filePath, bucketId);
 
     const today = formatDateStr(new Date());
     const platformVideoId = `upload_${Date.now()}_${Math.random()
@@ -592,7 +604,7 @@ export class CreativeTrackingService {
         platform: 'other',
         title: fileName || '上传视频',
         videoUrl: '',
-        videoFilePath: `${bucketId}/${filePath}`,
+        videoFilePath,
         analysisStatus: 'pending',
         scriptStatus: 'none',
         asrText: '',
@@ -664,13 +676,12 @@ export class CreativeTrackingService {
     };
     const bucketId = fileInfo.bucket_id || fileInfo.bucketId || '';
     const filePath = fileInfo.file_path || fileInfo.filePath || '';
-    if (!bucketId || !filePath) {
+    if (!filePath) {
       throw new BadRequestException('文件上传失败，未返回有效路径');
     }
+    const videoFilePath = this.resolveLocalFilePath(filePath, bucketId);
 
     const today = formatDateStr(new Date());
-    const videoFilePath = `${bucketId}/${filePath}`;
-
     const [row] = await this.db
       .insert(creativeVideos)
       .values({
