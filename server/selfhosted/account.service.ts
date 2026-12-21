@@ -10,7 +10,8 @@
 import { Injectable, Inject, Logger, OnModuleInit } from '@nestjs/common';
 import { randomBytes, scryptSync, timingSafeEqual } from 'crypto';
 import { sql } from 'drizzle-orm';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from './platform.module';
+import { DRIZZLE_DATABASE } from './di-tokens';
+import type { PostgresJsDatabase } from './platform.module';
 
 const SCRYPT_KEYLEN = 64;
 

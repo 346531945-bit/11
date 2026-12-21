@@ -17,6 +17,7 @@ import { AsyncLocalStorage } from 'async_hooks';
 import { createHmac, randomUUID, timingSafeEqual } from 'crypto';
 import { sql } from 'drizzle-orm';
 import { AccountService, type AuthzAccount } from './account.service';
+import { DRIZZLE_DATABASE, PERMISSION_RESOLVER } from './di-tokens';
 import { existsSync, mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import postgres from 'postgres';
@@ -28,7 +29,7 @@ import * as schema from '../database/schema';
 /* 数据库                                                              */
 /* ------------------------------------------------------------------ */
 
-export const DRIZZLE_DATABASE = 'DRIZZLE_DATABASE';
+export { DRIZZLE_DATABASE } from './di-tokens';
 
 const connectionString =
   process.env.DATABASE_URL ||
@@ -184,7 +185,7 @@ export async function buildRequestContext(
 export class PermissionService {
   constructor(
     @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
-    @Inject('PERMISSION_RESOLVER') private readonly resolver: IPermissionResolver,
+    @Inject(PERMISSION_RESOLVER) private readonly resolver: IPermissionResolver,
   ) {}
 
   async getUserPermissions(
@@ -500,7 +501,7 @@ export class PlatformModule {
     ];
 
     if (resolver) {
-      providers.push({ provide: 'PERMISSION_RESOLVER', useClass: resolver });
+      providers.push({ provide: PERMISSION_RESOLVER, useClass: resolver });
     }
 
     return {
@@ -540,7 +541,7 @@ export async function configureApp(app: any, _options: Record<string, unknown> =
 
   const { createSessionMiddleware } = require('./self-auth');
   const accountService = app.get(AccountService);
-  const resolver = app.get<IPermissionResolver>('PERMISSION_RESOLVER');
+  const resolver = app.get<IPermissionResolver>(PERMISSION_RESOLVER);
   app.use(createSessionMiddleware({ accountService, resolver }));
 
   return app;
