@@ -746,6 +746,9 @@ export class ModelConfigV2Service {
       .set({ lastOkAt: now })
       .where(eq(providerConfig.providerCode, code));
 
+    // 刷新后把模型目录同步进运行时镜像（api_configs.custom_models），否则调用侧仍按旧目录校验 -> “模型不在服务商目录中”
+    await this.syncRuntimeModelCatalog(code);
+
     return {
       total: parsed.length,
       added,
@@ -756,6 +759,29 @@ export class ModelConfigV2Service {
       syncedAt: now.toISOString(),
       note: allowInsert ? undefined : `模型清单 ${parsed.length} 条超过 ${INSERT_LIMIT}，仅更新已有模型`,
     };
+  }
+
+  /**
+   * 刷新模型后同步运行时模型目录（public.api_configs.custom_models）。
+   * 运行时 ai-cache 的模型校验读的是 api_configs.custom_models，不同步就会出现“刚刷新完却提示模型不在目录中”。
+   */
+  private async syncRuntimeModelCatalog(providerCode: string): Promise<void> {
+    try {
+      await this.db.execute(sql`SELECT public.sync_runtime_model_catalog(${providerCode})`);
+    } catch (err) {
+      this.logger.warn(
+        `运行时模型目录同步失败 provider=${providerCode}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return;
+    }
+    try {
+      const cache = this.moduleRef.get(AiCacheService, { strict: false });
+      cache?.invalidateConfigCache();
+      cache?.invalidateModelsCache();
+      cache?.invalidateBindingsCache();
+    } catch {
+      /* 缓存未命中时依赖 TTL 自然过期 */
+    }
   }
 
   /** 连通性测试：打模型列表接口，返回耗时 / 模型数 / 能力分布 */
