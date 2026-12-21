@@ -252,10 +252,10 @@ export class CostStatsService {
     );
     const vtOwnerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${videoTasks.createdBy}).user_id = ${userId}`;
+      : sql`${videoTasks.createdBy} = ${userId}`;
     const clOwnerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${costLogs.createdBy}).user_id = ${userId}`;
+      : sql`${costLogs.createdBy} = ${userId}`;
 
     const startIso = range.start.toISOString();
     const endIso = range.end.toISOString();
@@ -511,10 +511,10 @@ export class CostStatsService {
     );
     const vtOwnerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${videoTasks.createdBy}).user_id = ${userId}`;
+      : sql`${videoTasks.createdBy} = ${userId}`;
     const clOwnerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${costLogs.createdBy}).user_id = ${userId}`;
+      : sql`${costLogs.createdBy} = ${userId}`;
 
     const startIso = range.start.toISOString();
     const endIso = range.end.toISOString();
@@ -609,7 +609,7 @@ export class CostStatsService {
     );
     const ownerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${videoTasks.createdBy}).user_id = ${userId}`;
+      : sql`${videoTasks.createdBy} = ${userId}`;
 
     const conditions = [ownerFilter];
     if (range) {
@@ -689,10 +689,10 @@ export class CostStatsService {
     );
     const vtOwnerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${videoTasks.createdBy}).user_id = ${userId}`;
+      : sql`${videoTasks.createdBy} = ${userId}`;
     const clOwnerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${costLogs.createdBy}).user_id = ${userId}`;
+      : sql`${costLogs.createdBy} = ${userId}`;
 
     const startIso = range.start.toISOString();
     const endIso = range.end.toISOString();
@@ -953,10 +953,10 @@ export class CostStatsService {
     );
     const vtOwnerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${videoTasks.createdBy}).user_id = ${userId}`;
+      : sql`${videoTasks.createdBy} = ${userId}`;
     const clOwnerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${costLogs.createdBy}).user_id = ${userId}`;
+      : sql`${costLogs.createdBy} = ${userId}`;
 
     const monthStart = dayjs(`${month}-01`).startOf('month');
     const monthEnd = monthStart.add(1, 'month');
@@ -1246,7 +1246,7 @@ export class CostStatsService {
     );
     const ownerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${costLogs.createdBy}).user_id = ${userId}`;
+      : sql`${costLogs.createdBy} = ${userId}`;
 
     const recordTypeFilter = recordType && recordType !== 'all'
       ? eq(costLogs.recordType, recordType)
@@ -1388,7 +1388,7 @@ export class CostStatsService {
     );
     const ownerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${costLogs.createdBy}).user_id = ${userId}`;
+      : sql`${costLogs.createdBy} = ${userId}`;
 
     const recordTypeFilter = recordType && recordType !== 'all'
       ? eq(costLogs.recordType, recordType)

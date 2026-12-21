@@ -134,7 +134,7 @@ export class ProductsService {
     const conditions = [];
     const isAdmin = await this.isAdmin();
     if (!isAdmin) {
-      conditions.push(sql`(${products.createdBy}).user_id = ${userId}`);
+      conditions.push(sql`${products.createdBy} = ${userId}`);
     }
     if (category) conditions.push(eq(products.category, category));
     if (styleTags && styleTags.length > 0) {
@@ -221,7 +221,7 @@ export class ProductsService {
     const isAdmin = await this.isAdmin();
     const conditions = [eq(products.id, id)];
     if (!isAdmin) {
-      conditions.push(sql`(${products.createdBy}).user_id = ${userId}`);
+      conditions.push(sql`${products.createdBy} = ${userId}`);
     }
     const result = await this.db.select().from(products).where(and(...conditions));
     if (result.length === 0) {
@@ -235,7 +235,7 @@ export class ProductsService {
     const isAdmin = await this.isAdmin();
     const conditions = [eq(products.code, code)];
     if (!isAdmin) {
-      conditions.push(sql`(${products.createdBy}).user_id = ${userId}`);
+      conditions.push(sql`${products.createdBy} = ${userId}`);
     }
     const result = await this.db.select().from(products).where(and(...conditions));
     if (result.length === 0) {
@@ -354,7 +354,7 @@ export class ProductsService {
         .from(products)
         .where(and(
           eq(products.id, id),
-          sql`(${products.createdBy}).user_id = ${userId}`,
+          sql`${products.createdBy} = ${userId}`,
         ))
         .limit(1);
       if (existing.length === 0) {
@@ -443,7 +443,7 @@ export class ProductsService {
     const isAdmin = await this.isAdmin();
     const whereConditions = [eq(products.id, id)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${products.createdBy}).user_id = ${operatorId}`);
+      whereConditions.push(sql`${products.createdBy} = ${operatorId}`);
     }
     const productRows = await this.db
       .select({ code: products.code })
@@ -525,7 +525,7 @@ export class ProductsService {
 
     const whereConditions = [inArray(products.id, toDelete)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${products.createdBy}).user_id = ${operatorId}`);
+      whereConditions.push(sql`${products.createdBy} = ${operatorId}`);
     }
 
     const productRows = await this.db
@@ -633,7 +633,7 @@ export class ProductsService {
 
     const whereConditions = [inArray(products.id, toUpdate)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${products.createdBy}).user_id = ${operatorId}`);
+      whereConditions.push(sql`${products.createdBy} = ${operatorId}`);
     }
 
     const updated = await this.db.update(products)
@@ -676,7 +676,7 @@ export class ProductsService {
 
     const whereConditions = [inArray(products.id, toExtract)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${products.createdBy}).user_id = ${operatorId}`);
+      whereConditions.push(sql`${products.createdBy} = ${operatorId}`);
     }
 
     const rows = await this.db

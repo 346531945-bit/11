@@ -87,7 +87,7 @@ export class ErrorsService {
 
     const conditions = [];
     if (!isAdmin) {
-      conditions.push(sql`(${errors.createdBy}).user_id = ${options.userId}`);
+      conditions.push(sql`${errors.createdBy} = ${options.userId}`);
     }
     if (options?.type) conditions.push(eq(errors.type, options.type));
     if (options?.providerName) conditions.push(eq(errors.providerName, options.providerName));
@@ -461,7 +461,7 @@ export class ErrorsService {
       if (options.userId) {
         const isAdmin = await this.isAdmin();
         if (!isAdmin) {
-          conditions.push(sql`(${errors.createdBy}).user_id = ${options.userId}`);
+          conditions.push(sql`${errors.createdBy} = ${options.userId}`);
         }
       }
       if (taskType) conditions.push(eq(errors.taskType, taskType));
@@ -560,7 +560,7 @@ export class ErrorsService {
     const isAdmin = await this.isAdmin();
     const ownerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${errors.createdBy}).user_id = ${userId}`;
+      : sql`${errors.createdBy} = ${userId}`;
 
     const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     const sixHoursAgo = new Date(Date.now() - 6 * 60 * 60 * 1000);
@@ -600,7 +600,7 @@ export class ErrorsService {
     const isAdmin = await this.isAdmin();
     const ownerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${errors.createdBy}).user_id = ${userId}`;
+      : sql`${errors.createdBy} = ${userId}`;
 
     const rows = await this.db
       .select({

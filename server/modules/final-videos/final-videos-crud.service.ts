@@ -432,7 +432,7 @@ export class FinalVideosCrudService {
     const whereConditions = [];
     const isAdmin = await this.isAdmin();
     if (!isAdmin) {
-      whereConditions.push(sql`(${finalVideos.createdBy}).user_id = ${userId}`);
+      whereConditions.push(sql`${finalVideos.createdBy} = ${userId}`);
     }
     if (query.status && Array.isArray(query.status) && query.status.length > 0) {
       whereConditions.push(inArray(finalVideos.status, query.status));
@@ -510,7 +510,7 @@ export class FinalVideosCrudService {
     const isAdmin = await this.isAdmin();
     const ownerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${finalVideos.createdBy}).user_id = ${userId}`;
+      : sql`${finalVideos.createdBy} = ${userId}`;
     const rows = await this.db
       .select()
       .from(finalVideos)

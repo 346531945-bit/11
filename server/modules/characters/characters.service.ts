@@ -509,7 +509,7 @@ export class CharactersService {
     if (userId) {
       const isAdmin = await this.isAdmin();
       if (!isAdmin) {
-        conditions.push(sql`(${characters.createdBy}).user_id = ${userId}`);
+        conditions.push(sql`${characters.createdBy} = ${userId}`);
       }
     }
     if (market) conditions.push(eq(characters.market, market));
@@ -542,7 +542,7 @@ export class CharactersService {
     if (userId) {
       const isAdmin = await this.isAdmin();
       if (!isAdmin) {
-        conditions.push(sql`(${characters.createdBy}).user_id = ${userId}`);
+        conditions.push(sql`${characters.createdBy} = ${userId}`);
       }
     }
     const result = await this.db.select().from(characters).where(and(...conditions));
@@ -671,7 +671,7 @@ export class CharactersService {
         .from(characters)
         .where(and(
           eq(characters.id, id),
-          sql`(${characters.createdBy}).user_id = ${userId}`,
+          sql`${characters.createdBy} = ${userId}`,
         ))
         .limit(1);
       if (existing.length === 0) {
@@ -810,7 +810,7 @@ export class CharactersService {
     const isAdmin = await this.isAdmin();
     const whereConditions = [eq(characters.id, id)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${characters.createdBy}).user_id = ${operatorId}`);
+      whereConditions.push(sql`${characters.createdBy} = ${operatorId}`);
     }
     const existing = await this.db
       .select({ id: characters.id, name: characters.name })
@@ -907,7 +907,7 @@ export class CharactersService {
         .from(characters)
         .where(and(
           eq(characters.id, id),
-          sql`(${characters.createdBy}).user_id = ${operatorId}`,
+          sql`${characters.createdBy} = ${operatorId}`,
         ))
         .limit(1);
       if (existing.length === 0) {
@@ -954,7 +954,7 @@ export class CharactersService {
   ): Promise<Character | null> {
     const isAdmin = userId ? await this.isAdmin() : true;
     const ownerFilter = userId && !isAdmin
-      ? sql`(${characters.createdBy}).user_id = ${userId}`
+      ? sql`${characters.createdBy} = ${userId}`
       : sql`1=1`;
 
     // 1. 优先：同产品线 + 推荐标记
@@ -1016,7 +1016,7 @@ export class CharactersService {
     const isAdmin = await this.isAdmin();
     const whereConditions = [eq(characters.id, id)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${characters.createdBy}).user_id = ${operatorId}`);
+      whereConditions.push(sql`${characters.createdBy} = ${operatorId}`);
     }
     const charRows = await this.db
       .select()
@@ -1164,7 +1164,7 @@ export class CharactersService {
     const isAdmin = await this.isAdmin();
     const whereConditions = [eq(characters.id, id)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${characters.createdBy}).user_id = ${operatorId}`);
+      whereConditions.push(sql`${characters.createdBy} = ${operatorId}`);
     }
     const charRows = await this.db
       .select()

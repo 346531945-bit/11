@@ -524,7 +524,7 @@ export class VideoTasksService {
     const isAdmin = await this.isAdmin();
     const ownerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${videoTasks.createdBy}).user_id = ${userId}`;
+      : sql`${videoTasks.createdBy} = ${userId}`;
 
     const byStatus = await this.db
       .select({
@@ -810,7 +810,7 @@ export class VideoTasksService {
     const whereConditions = [];
     const isAdmin = await this.isAdmin();
     if (!isAdmin) {
-      whereConditions.push(sql`(${videoTasks.createdBy}).user_id = ${userId}`);
+      whereConditions.push(sql`${videoTasks.createdBy} = ${userId}`);
     }
     if (query.source && isVideoTaskSource(query.source)) {
       whereConditions.push(eq(videoTasks.source, query.source));
@@ -1803,7 +1803,7 @@ export class VideoTasksService {
     const whereConditions = [inArray(videoTasks.taskNo, taskNos)];
     const isAdmin = await this.isAdmin();
     if (!isAdmin) {
-      whereConditions.push(sql`(${videoTasks.createdBy}).user_id = ${userId}`);
+      whereConditions.push(sql`${videoTasks.createdBy} = ${userId}`);
     }
     const where = and(...whereConditions);
 

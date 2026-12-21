@@ -100,7 +100,7 @@ export class ScriptsLocalizeService {
     const isAdmin = await this.isAdmin();
     const conditions = [eq(scripts.market, 'vn')];
     if (!isAdmin) {
-      conditions.push(sql`(${scripts.createdBy}).user_id = ${userId}`);
+      conditions.push(sql`${scripts.createdBy} = ${userId}`);
     }
     const rows: ScriptRow[] = await this.db
       .select()
@@ -229,7 +229,7 @@ export class ScriptsLocalizeService {
     const isAdmin = await this.isAdmin();
     const conditions = [ne(scripts.market, 'vn'), ne(scripts.market, 'zh')];
     if (!isAdmin) {
-      conditions.push(sql`(${scripts.createdBy}).user_id = ${userId}`);
+      conditions.push(sql`${scripts.createdBy} = ${userId}`);
     }
     const rows: ScriptRow[] = await this.db
       .select()
@@ -415,7 +415,7 @@ export class ScriptsLocalizeService {
     const isAdmin = await this.isAdmin();
     const conditions = [inArray(scripts.id, scriptIds)];
     if (!isAdmin) {
-      conditions.push(sql`(${scripts.createdBy}).user_id = ${userId}`);
+      conditions.push(sql`${scripts.createdBy} = ${userId}`);
     }
     const rows: ScriptRow[] = await this.db
       .select()
@@ -567,7 +567,7 @@ export class ScriptsLocalizeService {
     const isAdmin = await this.isAdmin();
     const conditions = [eq(scripts.market, 'vn')];
     if (!isAdmin) {
-      conditions.push(sql`(${scripts.createdBy}).user_id = ${userId}`);
+      conditions.push(sql`${scripts.createdBy} = ${userId}`);
     }
     const rows: ScriptRow[] = await this.db
       .select()
@@ -788,7 +788,7 @@ ${shotsJson}`;
       .where(
         isAdmin
           ? sql`1=1`
-          : sql`(${scripts.createdBy}).user_id = ${userId}`,
+          : sql`${scripts.createdBy} = ${userId}`,
       )
       .orderBy(asc(scripts.code));
 

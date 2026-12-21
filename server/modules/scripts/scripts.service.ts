@@ -289,7 +289,7 @@ export class ScriptsService implements OnModuleInit {
     const conditions: SQL[] = [];
     const isAdmin = await this.isAdmin();
     if (!isAdmin) {
-      conditions.push(sql`(${scripts.createdBy}).user_id = ${userId}`);
+      conditions.push(sql`${scripts.createdBy} = ${userId}`);
     }
     const whereClause =
       conditions.length > 0 ? and(...conditions) : undefined;
@@ -319,7 +319,7 @@ export class ScriptsService implements OnModuleInit {
     const isAdmin = await this.isAdmin();
     const baseConditions: SQL[] = [eq(scripts.status, 'completed')];
     if (!isAdmin) {
-      baseConditions.push(sql`(${scripts.createdBy}).user_id = ${query.userId}`);
+      baseConditions.push(sql`${scripts.createdBy} = ${query.userId}`);
     }
     if (market) {
       baseConditions.push(eq(scripts.market, market));
@@ -560,7 +560,7 @@ export class ScriptsService implements OnModuleInit {
     const conditions = [];
     const isAdmin = await this.isAdmin();
     if (!isAdmin) {
-      conditions.push(sql`(${scripts.createdBy}).user_id = ${params.userId}`);
+      conditions.push(sql`${scripts.createdBy} = ${params.userId}`);
     }
     if (params.category) conditions.push(eq(scripts.category, params.category));
     if (params.market) conditions.push(eq(scripts.market, params.market));
@@ -658,7 +658,7 @@ export class ScriptsService implements OnModuleInit {
     if (userId) {
       const isAdmin = await this.isAdmin();
       if (!isAdmin) {
-        conditions.push(sql`(${scripts.createdBy}).user_id = ${userId}`);
+        conditions.push(sql`${scripts.createdBy} = ${userId}`);
       }
     }
     const rows: ScriptRow[] = await this.db
@@ -704,7 +704,7 @@ export class ScriptsService implements OnModuleInit {
     if (userId) {
       const isAdmin = await this.isAdmin();
       if (!isAdmin) {
-        baseConditions.push(sql`(${scripts.createdBy}).user_id = ${userId}`);
+        baseConditions.push(sql`${scripts.createdBy} = ${userId}`);
       }
     }
 
@@ -1304,7 +1304,7 @@ export class ScriptsService implements OnModuleInit {
         .from(scripts)
         .where(and(
           eq(scripts.id, id),
-          sql`(${scripts.createdBy}).user_id = ${userId}`,
+          sql`${scripts.createdBy} = ${userId}`,
         ))
         .limit(1);
       if (existing.length === 0) {
@@ -1386,7 +1386,7 @@ export class ScriptsService implements OnModuleInit {
     const isAdmin = await this.isAdmin();
     const whereConditions = [eq(scripts.id, id)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${scripts.createdBy}).user_id = ${operatorId}`);
+      whereConditions.push(sql`${scripts.createdBy} = ${operatorId}`);
     }
     const scriptRows = await this.db
       .select({ code: scripts.code })
@@ -1753,7 +1753,7 @@ export class ScriptsService implements OnModuleInit {
     const isAdmin = await this.isAdmin();
     const productConditions = [eq(products.id, productId)];
     if (!isAdmin && operatorId) {
-      productConditions.push(sql`(${products.createdBy}).user_id = ${operatorId}`);
+      productConditions.push(sql`${products.createdBy} = ${operatorId}`);
     }
     const productRows = await this.db
       .select()
@@ -2421,7 +2421,7 @@ export class ScriptsService implements OnModuleInit {
     const isAdmin = await this.isAdmin();
     const productConditions = [inArray(products.id, productIds)];
     if (!isAdmin && operatorId) {
-      productConditions.push(sql`(${products.createdBy}).user_id = ${operatorId}`);
+      productConditions.push(sql`${products.createdBy} = ${operatorId}`);
     }
     const productRows = await this.db
       .select()
@@ -2983,7 +2983,7 @@ export class ScriptsService implements OnModuleInit {
     const isAdmin = await this.isAdmin();
     const productConditions = [inArray(products.id, productIds)];
     if (!isAdmin) {
-      productConditions.push(sql`(${products.createdBy}).user_id = ${operatorId}`);
+      productConditions.push(sql`${products.createdBy} = ${operatorId}`);
     }
     const productRows = await this.db
       .select()
@@ -3146,7 +3146,7 @@ export class ScriptsService implements OnModuleInit {
     const isAdmin = await this.isAdmin();
     const whereConditions = [eq(scripts.id, scriptId)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${scripts.createdBy}).user_id = ${operatorId}`);
+      whereConditions.push(sql`${scripts.createdBy} = ${operatorId}`);
     }
     const scriptRows: ScriptRow[] = await this.db
       .select()
@@ -3432,7 +3432,7 @@ export class ScriptsService implements OnModuleInit {
     const isAdmin = await this.isAdmin();
     const whereConditions = [eq(scripts.id, scriptId)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${scripts.createdBy}).user_id = ${operatorId}`);
+      whereConditions.push(sql`${scripts.createdBy} = ${operatorId}`);
     }
     const scriptRows: ScriptRow[] = await this.db
       .select()
@@ -3982,7 +3982,7 @@ export class ScriptsService implements OnModuleInit {
     const isAdmin = await this.isAdmin();
     const whereConditions = [eq(scripts.id, scriptId)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${scripts.createdBy}).user_id = ${operatorId}`);
+      whereConditions.push(sql`${scripts.createdBy} = ${operatorId}`);
     }
     const scriptRows: ScriptRow[] = await this.db
       .select()
@@ -4177,7 +4177,7 @@ export class ScriptsService implements OnModuleInit {
     const isAdmin = await this.isAdmin();
     const whereConditions = [eq(scripts.id, scriptId)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${scripts.createdBy}).user_id = ${operatorId}`);
+      whereConditions.push(sql`${scripts.createdBy} = ${operatorId}`);
     }
     const scriptRows: ScriptRow[] = await this.db
       .select()

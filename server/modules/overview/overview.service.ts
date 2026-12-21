@@ -48,7 +48,7 @@ export class OverviewService {
   ): Promise<{ items: OverviewRecentTask[] }> {
     const ownerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${videoTasks.createdBy}).user_id = ${userId}`;
+      : sql`${videoTasks.createdBy} = ${userId}`;
 
     const rows = await this.db
       .select({
@@ -126,7 +126,7 @@ export class OverviewService {
 
     const ownerFilter = isAdmin
       ? sql.raw('1=1')
-      : sql`(${videoTasks.createdBy}).user_id = ${userId}`;
+      : sql`${videoTasks.createdBy} = ${userId}`;
 
     // 按天聚合趋势数据
     const rows = await this.db

@@ -132,7 +132,7 @@ export class OperationLogService {
       const admin = await this.isAdmin();
       if (!admin) {
         whereConditions.push(
-          sql`(${operationLogs.operator}).user_id = ${operatorId}`,
+          sql`${operationLogs.operator} = ${operatorId}`,
         );
       }
     }

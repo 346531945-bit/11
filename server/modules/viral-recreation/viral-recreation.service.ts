@@ -397,7 +397,7 @@ export class ViralRecreationService implements OnModuleInit {
     const isAdmin = await this.isAdmin();
     const whereConditions = [eq(viralRecreationTasks.id, id)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${viralRecreationTasks.createdBy}).user_id = ${userId}`);
+      whereConditions.push(sql`${viralRecreationTasks.createdBy} = ${userId}`);
     }
     const rows = await this.db
       .select({

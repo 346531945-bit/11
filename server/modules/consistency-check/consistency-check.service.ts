@@ -90,7 +90,7 @@ export class ConsistencyCheckService {
     const isAdmin = await this.isAdmin();
     const whereConditions = [eq(consistencyChecks.id, id)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${consistencyChecks.createdBy}).user_id = ${userId}`);
+      whereConditions.push(sql`${consistencyChecks.createdBy} = ${userId}`);
     }
     const rows = await this.db
       .select({

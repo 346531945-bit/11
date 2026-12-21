@@ -331,7 +331,7 @@ export class HookTestsService implements OnModuleInit {
     const isAdmin = await this.isAdmin();
     const whereConditions = [eq(hookTests.id, id)];
     if (!isAdmin) {
-      whereConditions.push(sql`(${hookTests.createdBy}).user_id = ${userId}`);
+      whereConditions.push(sql`${hookTests.createdBy} = ${userId}`);
     }
     const rows = await this.db
       .select({
@@ -2081,7 +2081,7 @@ ${refDesc}
       .where(
         and(
           eq(hookTests.id, hookTestId),
-          sql`(${hookTests.createdBy}).user_id = ${userId}`,
+          sql`${hookTests.createdBy} = ${userId}`,
         ),
       )
       .limit(1);
