@@ -1,3 +1,4 @@
+import { existsSync } from 'fs';
 import {
   BadRequestException,
   Injectable,
@@ -133,6 +134,10 @@ export class VideoStructureAnalyzerService {
     }
 
     if (videoFilePath) {
+      // 本地盘已存在的绝对路径直接放行（自托管上传场景），交由下游拷贝/抽帧读取
+      if (videoFilePath.startsWith('/') && existsSync(videoFilePath)) {
+        return videoFilePath;
+      }
       const parsed = parseInternalFilePath(videoFilePath);
       if (!parsed) {
         throw new BadRequestException(
