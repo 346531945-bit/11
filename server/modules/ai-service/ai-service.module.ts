@@ -48,10 +48,12 @@ import { OperationLogsModule } from '../operation-logs/operation-logs.module';
     VideoProcessingService,
     TtsVoicesService,
   ],
-  // 调试端点仅在非生产环境注册：生产环境 /api/debug/* 直接 404，代码保留便于本地排查
+  // 调试端点默认仅在非生产环境注册；生产环境可用 ENABLE_DEBUG_AI=1 临时开启（仍需登录态）
   controllers: [
     TtsController,
-    ...(process.env.NODE_ENV === 'production' ? [] : [ImageParamsTestController]),
+    ...(process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEBUG_AI === '1'
+      ? [ImageParamsTestController]
+      : []),
   ],
   exports: [
     ProviderBService,
