@@ -7,12 +7,7 @@
  * - owner（permissions=['*']）全权；其余角色按其权限点集合校验，不通过直接写 403 响应：
  *   HTTP 403 + `{"code":403,"message":"..."}`。
  */
-import {
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-  Reflector,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import type { Response } from 'express';
 import { CAN_META, requestALS } from './platform.module';
 
@@ -75,8 +70,6 @@ function matchSubject(path: string): string | null {
 
 @Injectable()
 export class AuthzGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
-
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest();
     const res = context.switchToHttp().getResponse<Response>();
@@ -94,10 +87,9 @@ export class AuthzGuard implements CanActivate {
       return false;
     }
 
-    const canMeta = this.reflector.get<{ action: string; subject: string }>(
-      CAN_META,
-      context.getHandler(),
-    );
+    const canMeta = Reflect.getMetadata(CAN_META, context.getHandler()) as
+      | { action: string; subject: string }
+      | undefined;
     const action = canMeta?.action ?? methodToAction(req.method);
     const subject = canMeta?.subject ?? matchSubject(path);
 
