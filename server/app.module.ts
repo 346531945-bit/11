@@ -1,4 +1,5 @@
-import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { AuthzGuard } from './selfhosted/authz.guard';
 import {
   Module,
   ValidationPipe,
@@ -95,6 +96,10 @@ import { SelfHostedAuthModule } from './selfhosted/selfhosted.module';
     ViewModule,
   ],
   providers: [
+    {
+      provide: APP_GUARD,
+      useClass: AuthzGuard,
+    },
     {
       provide: APP_FILTER,
       useClass: GlobalExceptionFilter,

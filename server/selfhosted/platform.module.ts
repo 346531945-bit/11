@@ -13,8 +13,10 @@ import {
   Module,
   Provider,
 } from '@nestjs/common';
-import { createHmac, randomUUID } from 'crypto';
+import { AsyncLocalStorage } from 'async_hooks';
+import { createHmac, randomUUID, timingSafeEqual } from 'crypto';
 import { sql } from 'drizzle-orm';
+import { AccountService, type AuthzAccount } from './account.service';
 import { existsSync, mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import postgres from 'postgres';
@@ -77,16 +79,41 @@ export interface MemberMutationData {
 }
 
 /* ------------------------------------------------------------------ */
-/* 装饰器：本地单管理员模式下不做校验，保留调用链                      */
+/* 装饰器：把所需登录态 / 权限点写入路由元数据，由全局 AuthzGuard 校验  */
 /* ------------------------------------------------------------------ */
 
+export const NEED_LOGIN_META = 'authz:need_login';
+export const CAN_META = 'authz:can';
+
 export function NeedLogin(): any {
-  return (..._a: any[]) => undefined;
+  return (_target: any, _key: string, descriptor: PropertyDescriptor) => {
+    Reflect.defineMetadata(NEED_LOGIN_META, true, descriptor.value);
+    return descriptor;
+  };
 }
 
-export function Can(..._args: unknown[]): any {
-  return (..._a: any[]) => undefined;
+export function Can(action: string, subject: string): any {
+  return (_target: any, _key: string, descriptor: PropertyDescriptor) => {
+    Reflect.defineMetadata(CAN_META, { action, subject }, descriptor.value);
+    return descriptor;
+  };
 }
+
+/* ------------------------------------------------------------------ */
+/* 请求级身份上下文（AsyncLocalStorage）                                */
+/* ------------------------------------------------------------------ */
+
+export interface RequestContext {
+  userId: string;
+  userName: string;
+  /** 角色 key 列表；owner 同时保留兼容角色 'admin' */
+  roles: string[];
+  /** '*' 表示全权；否则为 `action:subject` 权限点列表 */
+  permissions: string[];
+  points: PermissionPoint[];
+}
+
+export const requestALS = new AsyncLocalStorage<RequestContext>();
 
 /* ------------------------------------------------------------------ */
 /* 用户与会话                                                          */
@@ -105,21 +132,26 @@ function sign(payload: string): string {
   return createHmac('sha256', secret()).update(payload).digest('base64url');
 }
 
-export function issueSessionToken(): string {
+/** 签发会话 token：payload 携带 userId 与过期时间，HMAC 签名 */
+export function issueSessionToken(userId: string): string {
   const exp = Date.now() + SESSION_TTL_MS;
-  const payload = `${ADMIN_USER_ID}.${exp}`;
+  const payload = `${userId}.${exp}`;
   return `${payload}.${sign(payload)}`;
 }
 
-export function verifySessionToken(token?: string | null): boolean {
-  if (!token) return false;
+/** 校验会话 token，返回解析出的 userId；失效/伪造返回 null */
+export function verifySessionToken(token?: string | null): { userId: string } | null {
+  if (!token) return null;
   const parts = token.split('.');
-  if (parts.length !== 3) return false;
+  if (parts.length !== 3) return null;
   const [userId, exp, sig] = parts;
-  if (userId !== ADMIN_USER_ID) return false;
-  if (!Number(exp) || Number(exp) < Date.now()) return false;
+  if (!userId) return null;
+  if (!Number(exp) || Number(exp) < Date.now()) return null;
   const expected = sign(`${userId}.${exp}`);
-  return expected === sig;
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  return { userId };
 }
 
 export const SESSION = {
@@ -128,33 +160,64 @@ export const SESSION = {
   adminUserName: ADMIN_USER_NAME,
 };
 
+/** 根据账号 + 权限解析器构建请求上下文（owner 全权，其余按角色权限点） */
+export async function buildRequestContext(
+  account: AuthzAccount,
+  resolver: IPermissionResolver,
+): Promise<RequestContext> {
+  const points = await resolver.resolvePermissions([account.roleKey]);
+  const isOwner = account.roleKey === 'owner';
+  return {
+    userId: account.id,
+    userName: account.name,
+    roles: isOwner ? ['admin', 'owner'] : [account.roleKey],
+    permissions: isOwner ? ['*'] : points.map((p) => `${p.action}:${p.subject}`),
+    points,
+  };
+}
+
 /* ------------------------------------------------------------------ */
 /* 可注入服务                                                          */
 /* ------------------------------------------------------------------ */
 
 @Injectable()
 export class PermissionService {
+  constructor(
+    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject('PERMISSION_RESOLVER') private readonly resolver: IPermissionResolver,
+  ) {}
+
   async getUserPermissions(
     _params: Record<string, unknown> = {},
   ): Promise<{ userId: string; roles: string[]; permissions: string[]; points: PermissionPoint[] }> {
+    const ctx = requestALS.getStore();
+    if (!ctx) {
+      // 非 HTTP 上下文（调度器 / 启动任务）：保持既有管理员兜底，避免空权限误杀
+      return { userId: ADMIN_USER_ID, roles: ['admin'], permissions: ['*'], points: [] };
+    }
     return {
-      userId: ADMIN_USER_ID,
-      roles: ['admin'],
-      permissions: ['*'],
-      points: [],
+      userId: ctx.userId,
+      roles: ctx.roles,
+      permissions: ctx.permissions,
+      points: ctx.points,
     };
   }
 
-  async checkPermission(..._args: unknown[]): Promise<boolean> {
-    return true;
+  async checkPermission(action: string, subject: string): Promise<boolean> {
+    const ctx = requestALS.getStore();
+    if (!ctx) return true;
+    if (ctx.permissions.includes('*')) return true;
+    return ctx.points.some((p) => p.action === action && p.subject === subject);
   }
 
-  async hasPermission(..._args: unknown[]): Promise<boolean> {
-    return true;
+  async hasPermission(action: string, subject: string): Promise<boolean> {
+    return this.checkPermission(action, subject);
   }
 
   async getRoleList(): Promise<{ roles: Array<{ key: string; name: string }> }> {
-    return { roles: [{ key: 'admin', name: '管理员' }] };
+    const rows = await this.db.execute(sql`SELECT biz_id, name FROM app.authz_role ORDER BY biz_id`);
+    const list = rows as unknown as Array<{ biz_id: string; name: string }>;
+    return { roles: list.map((r) => ({ key: r.biz_id, name: r.name })) };
   }
 }
 
@@ -425,6 +488,7 @@ export class AuthorizationSDK {
 @Module({})
 export class PlatformModule {
   static forRoot(options: { authz?: any } = {}): DynamicModule {
+    const resolver = options.authz?.permissionResolver;
     const providers: Provider[] = [
       { provide: DRIZZLE_DATABASE, useValue: db },
       PermissionService,
@@ -432,11 +496,11 @@ export class PlatformModule {
       CapabilityService,
       AuthNPaasService,
       AuthorizationSDK,
+      AccountService,
     ];
 
-    const resolver = options.authz?.permissionResolver;
     if (resolver) {
-      providers.push(resolver as Provider);
+      providers.push({ provide: 'PERMISSION_RESOLVER', useClass: resolver });
     }
 
     return {
@@ -474,8 +538,10 @@ export async function configureApp(app: any, _options: Record<string, unknown> =
   app.use('/uploads', express.static(uploadsDir, { maxAge: '7d', fallthrough: true }));
   app.use(express.static(staticRoot, { index: false, maxAge: '1h' }));
 
-  const { sessionMiddleware } = require('./self-auth');
-  app.use(sessionMiddleware);
+  const { createSessionMiddleware } = require('./self-auth');
+  const accountService = app.get(AccountService);
+  const resolver = app.get<IPermissionResolver>('PERMISSION_RESOLVER');
+  app.use(createSessionMiddleware({ accountService, resolver }));
 
   return app;
 }

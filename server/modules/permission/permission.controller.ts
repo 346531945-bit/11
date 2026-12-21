@@ -16,7 +16,7 @@ export class PermissionController {
   ) {}
 
   @NeedLogin()
-  @Can('manage', 'Permission')
+  @Can('read', 'Permission')
   @Get()
   async list(): Promise<AuthzPermission[]> {
     const items: AuthzPermission[] = await this.db
@@ -32,7 +32,7 @@ export class PermissionController {
   }
 
   @NeedLogin()
-  @Can('manage', 'Permission')
+  @Can('read', 'Permission')
   @Get('role-mappings')
   async listRoleMappings(): Promise<AuthzRolePermission[]> {
     const items: AuthzRolePermission[] = await this.db

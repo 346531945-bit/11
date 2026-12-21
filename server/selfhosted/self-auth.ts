@@ -1,9 +1,20 @@
 /**
- * 自建登录：单管理员账号 + HMAC 签名 Cookie 会话
+ * 自建登录：多账号（owner / operator / purchaser）+ HMAC 签名 Cookie 会话。
+ *
+ * 账号与角色持久化在 app.authz_account / app.authz_role_member；
+ * 会话 token 携带 userId，请求级身份上下文写入 AsyncLocalStorage，供鉴权守卫与权限服务读取。
  */
 import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { SESSION, issueSessionToken, verifySessionToken } from './platform.module';
+import {
+  SESSION,
+  buildRequestContext,
+  issueSessionToken,
+  requestALS,
+  verifySessionToken,
+  type IPermissionResolver,
+} from './platform.module';
+import { AccountService, type AuthzAccount } from './account.service';
 
 const LOGIN_HTML = `<!DOCTYPE html>
 <html lang="zh">
@@ -83,72 +94,103 @@ function parseCookies(header?: string): Record<string, string> {
 
 const PUBLIC_API = ['/api/auth/login', '/api/auth/logout', '/api/health', '/health'];
 
-export function sessionMiddleware(req: Request, res: Response, next: () => void) {
-  const cookies = parseCookies(req.headers.cookie);
-  const authed = verifySessionToken(cookies[SESSION.cookieName]);
-  const path = req.path || '/';
+interface SessionDeps {
+  accountService: AccountService;
+  resolver: IPermissionResolver;
+}
 
-  (req as any).userContext = authed
-    ? { userId: SESSION.adminUserId, userName: SESSION.adminUserName, roles: ['admin'] }
-    : undefined;
+/** 构建 express 会话中间件：校验 Cookie → 加载账号 → 写入请求级上下文 */
+export function createSessionMiddleware(deps: SessionDeps) {
+  return function sessionMiddleware(req: Request, res: Response, next: () => void) {
+    const cookies = parseCookies(req.headers.cookie);
+    const verified = verifySessionToken(cookies[SESSION.cookieName]);
+    const path = req.path || '/';
 
-  (req as any).__platform_data__ = {
-    appId: process.env.APP_ID || 'qemay-selfhosted',
-    userId: authed ? SESSION.adminUserId : '',
-    userName: authed ? SESSION.adminUserName : '',
-    tenantId: 'qemay',
-    basename: '',
-    appName: process.env.APP_NAME || '淮安齐美AI电商生产线工作台',
-    appDescription: 'AI 电商带货视频生产线',
-    appAvatar: '/favicon.svg',
-    environment: process.env.NODE_ENV || 'production',
-    csrfToken: '',
+    const platformData = (userId: string, userName: string) => ({
+      appId: process.env.APP_ID || 'qemay-selfhosted',
+      userId,
+      userName,
+      tenantId: 'qemay',
+      basename: '',
+      appName: process.env.APP_NAME || '淮安齐美AI电商生产线工作台',
+      appDescription: 'AI 电商带货视频生产线',
+      appAvatar: '/favicon.svg',
+      environment: process.env.NODE_ENV || 'production',
+      csrfToken: '',
+    });
+
+    const reject = () => {
+      (req as any).userContext = undefined;
+      (req as any).__platform_data__ = platformData('', '');
+      if (path === '/login') {
+        res.type('html').send(LOGIN_HTML);
+        return;
+      }
+      if (path.startsWith('/api')) {
+        if (PUBLIC_API.some((p) => path.startsWith(p))) return next();
+        res.status(401).json({ code: 401, message: '未登录或登录已过期' });
+        return;
+      }
+      if (req.method === 'GET') {
+        res.redirect(302, '/login');
+        return;
+      }
+      res.status(401).json({ code: 401, message: '未登录' });
+    };
+
+    if (!verified) return reject();
+
+    void (async () => {
+      try {
+        const account = await deps.accountService.findById(verified.userId);
+        if (!account) return reject();
+        const ctx = await buildRequestContext(account, deps.resolver);
+        (req as any).userContext = {
+          userId: ctx.userId,
+          userName: ctx.userName,
+          roles: ctx.roles,
+          permissions: ctx.permissions,
+        };
+        (req as any).__platform_data__ = platformData(ctx.userId, ctx.userName);
+        requestALS.run(ctx, () => next());
+      } catch (_err) {
+        reject();
+      }
+    })();
   };
-
-  if (authed) return next();
-
-  if (path === '/login') {
-    res.type('html').send(LOGIN_HTML);
-    return;
-  }
-
-  if (path.startsWith('/api')) {
-    if (PUBLIC_API.some((p) => path.startsWith(p))) return next();
-    res.status(401).json({ code: 401, message: '未登录或登录已过期' });
-    return;
-  }
-
-  if (req.method === 'GET') {
-    res.redirect(302, '/login');
-    return;
-  }
-
-  res.status(401).json({ code: 401, message: '未登录' });
 }
 
 @Controller('api/auth')
 export class SelfAuthController {
+  constructor(private readonly accountService: AccountService) {}
+
   @Post('login')
   @HttpCode(200)
-  login(
+  async login(
     @Body() body: { email?: string; password?: string },
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const email = (body?.email || '').trim();
+    const email = (body?.email || '').trim().toLowerCase();
     const password = body?.password || '';
-    const expectEmail = (process.env.ADMIN_EMAIL || 'admin@qemay.top').trim();
-    const expectPassword = process.env.ADMIN_PASSWORD || '';
 
-    if (!expectPassword) {
-      return { code: 500, message: '服务器未配置 ADMIN_PASSWORD' };
+    let account: AuthzAccount | null = await this.accountService.verify(email, password);
+
+    // 兼容旧环境变量单账号（ADMIN_EMAIL / ADMIN_PASSWORD），映射到 owner
+    if (!account) {
+      const expectEmail = (process.env.ADMIN_EMAIL || 'admin@qemay.top').trim().toLowerCase();
+      const expectPassword = process.env.ADMIN_PASSWORD || '';
+      if (expectPassword && email === expectEmail && password === expectPassword) {
+        account = await this.accountService.findByAccount(expectEmail);
+      }
     }
-    if (email !== expectEmail || password !== expectPassword) {
+
+    if (!account) {
       res.status(401);
       return { code: 401, message: '账号或密码不正确' };
     }
 
-    const token = issueSessionToken();
+    const token = issueSessionToken(account.id);
     const secure = (req.headers['x-forwarded-proto'] || '').includes('https') || req.secure;
     res.setHeader(
       'Set-Cookie',
@@ -156,7 +198,11 @@ export class SelfAuthController {
         60 * 60 * 24 * 14
       }${secure ? '; Secure' : ''}`,
     );
-    return { code: 0, message: 'ok', user: { id: SESSION.adminUserId, name: SESSION.adminUserName } };
+    return {
+      code: 0,
+      message: 'ok',
+      user: { id: account.id, name: account.name, role: account.roleKey },
+    };
   }
 
   @Post('logout')
@@ -167,6 +213,19 @@ export class SelfAuthController {
 
   @Get('me')
   me() {
-    return { code: 0, user: { id: SESSION.adminUserId, name: SESSION.adminUserName, roles: ['admin'] } };
+    const ctx = requestALS.getStore();
+    if (!ctx) {
+      return { code: 401, message: '未登录或登录已过期', user: null };
+    }
+    return {
+      code: 0,
+      user: {
+        id: ctx.userId,
+        name: ctx.userName,
+        roles: ctx.roles,
+        permissions: ctx.permissions,
+        points: ctx.points,
+      },
+    };
   }
 }

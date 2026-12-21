@@ -79,7 +79,11 @@ const navItems: NavEntry[] = [
 const Layout = () => {
   const location = useLocation();
   const currentPath = location.pathname.split('/')[1] || 'flow';
-  const { isLoading } = useAuth();
+  const { isLoading, ability } = useAuth();
+
+  const leafCan = (leaf: NavLeaf) => ability.can(leaf.action ?? 'read', leaf.subject);
+  const groupVisible = (group: NavGroup): boolean =>
+    group.children.some((child) => (isGroup(child) ? groupVisible(child) : leafCan(child)));
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
     videoProduction: true,
     aiTools: true,
@@ -126,6 +130,8 @@ const Layout = () => {
 
   /** 二级子分组（例：系统设置 → 更多） */
   const renderSubGroup = (sub: NavGroup) => {
+    const visibleLeaves = sub.children.filter((c): c is NavLeaf => !isGroup(c) && leafCan(c));
+    if (visibleLeaves.length === 0) return null;
     const subExpanded = expanded[sub.id] ?? false;
     const subActive = isGroupActive(sub);
     return (
@@ -146,7 +152,7 @@ const Layout = () => {
         </button>
         {subExpanded && (
           <div className="flex flex-col gap-0.5 mt-0.5 pl-3">
-            {sub.children.map((leaf) => (isGroup(leaf) ? null : renderLeaf(leaf, 2)))}
+            {visibleLeaves.map((leaf) => renderLeaf(leaf, 2))}
           </div>
         )}
       </div>
@@ -205,6 +211,7 @@ const Layout = () => {
     <div className="flex flex-col gap-0.5 px-3 pb-6 pt-2 flex-1">
       {navItems.map((entry) => {
         if (isGroup(entry)) {
+          if (!groupVisible(entry)) return null;
           const groupActive = isGroupActive(entry);
           const groupExpanded = expanded[entry.id] ?? false;
           const groupContent = (
@@ -291,8 +298,13 @@ const Layout = () => {
         {navItems.flatMap((entry) => {
           if (isGroup(entry)) {
             const childLinks = entry.children.flatMap((child) =>
-              isGroup(child) ? child.children.map((leaf) => (isGroup(leaf) ? null : renderLeafMobile(leaf))) : [renderLeafMobile(child)],
+              isGroup(child)
+                ? child.children.filter((l): l is NavLeaf => !isGroup(l) && leafCan(l)).map((leaf) => renderLeafMobile(leaf))
+                : leafCan(child)
+                  ? [renderLeafMobile(child)]
+                  : [],
             );
+            if (childLinks.length === 0) return [];
             if (entry.subject) {
               return [
                 <Can key={`m-${entry.id}`} action="read" subject={entry.subject}>
