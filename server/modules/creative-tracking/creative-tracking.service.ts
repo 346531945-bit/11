@@ -1457,6 +1457,11 @@ export class CreativeTrackingService {
         );
       }
       if (!parsed) throw new BadRequestException('脚本生成结果为空');
+      // 贴纸缺省用品类关键词兜底（单个词组，不含空格/分隔符），保证分镜 18 列均有值
+      const defaultSticker = productRow.categoryCode || '塑身裤';
+      for (const shot of parsed.shots) {
+        if (!shot.stickerText.trim()) shot.stickerText = defaultSticker;
+      }
       const shotReason = this.validateV2Shots(parsed.shots);
       if (shotReason) throw new BadRequestException(`分镜校验未通过：${shotReason}`);
 
