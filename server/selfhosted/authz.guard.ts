@@ -87,9 +87,13 @@ export class AuthzGuard implements CanActivate {
       return false;
     }
 
-    const canMeta = Reflect.getMetadata(CAN_META, context.getHandler()) as
-      | { action: string; subject: string }
-      | undefined;
+    const canMeta =
+      (Reflect.getMetadata(CAN_META, context.getHandler()) as
+        | { action: string; subject: string }
+        | undefined) ??
+      (Reflect.getMetadata(CAN_META, context.getClass()) as
+        | { action: string; subject: string }
+        | undefined);
     const action = canMeta?.action ?? methodToAction(req.method);
     const subject = canMeta?.subject ?? matchSubject(path);
 

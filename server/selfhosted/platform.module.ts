@@ -86,20 +86,20 @@ export interface MemberMutationData {
 export const NEED_LOGIN_META = 'authz:need_login';
 export const CAN_META = 'authz:can';
 
-export function NeedLogin(): MethodDecorator {
-  return (target, _propertyKey, descriptor) => {
-    const ref = descriptor?.value ?? target;
-    Reflect.defineMetadata(NEED_LOGIN_META, true, ref);
+export function NeedLogin(): ClassDecorator & MethodDecorator {
+  return ((target: any, propertyKey?: any, descriptor?: any) => {
+    const ref = descriptor?.value ?? (propertyKey ? target?.[propertyKey] : target);
+    if (ref) Reflect.defineMetadata(NEED_LOGIN_META, true, ref);
     return descriptor;
-  };
+  }) as any;
 }
 
-export function Can(action: string, subject: string): MethodDecorator {
-  return (target, _propertyKey, descriptor) => {
-    const ref = descriptor?.value ?? target;
-    Reflect.defineMetadata(CAN_META, { action, subject }, ref);
+export function Can(action: string, subject: string): ClassDecorator & MethodDecorator {
+  return ((target: any, propertyKey?: any, descriptor?: any) => {
+    const ref = descriptor?.value ?? (propertyKey ? target?.[propertyKey] : target);
+    if (ref) Reflect.defineMetadata(CAN_META, { action, subject }, ref);
     return descriptor;
-  };
+  }) as any;
 }
 
 /* ------------------------------------------------------------------ */
@@ -543,7 +543,7 @@ export async function configureApp(app: any, _options: Record<string, unknown> =
 
   const { createSessionMiddleware } = require('./self-auth');
   const accountService = app.get(AccountService);
-  const resolver = app.get<IPermissionResolver>(PERMISSION_RESOLVER);
+  const resolver = app.get(PERMISSION_RESOLVER) as IPermissionResolver;
   app.use(createSessionMiddleware({ accountService, resolver }));
 
   return app;
