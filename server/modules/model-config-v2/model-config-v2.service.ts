@@ -1,4 +1,6 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
+import { AiCacheService } from '../ai-service/ai-cache.service';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
@@ -95,7 +97,30 @@ export class ModelConfigV2Service {
   constructor(
     @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
     private readonly http: HttpService,
+    private readonly moduleRef: ModuleRef,
   ) {}
+
+  /**
+   * 配置面 → 运行时面同步：v2「模型绑定」写的是 app.model_binding，
+   * 而 ai-cache 运行时读的是 public.task_bindings；不同步就会出现「页面改了、线上没变」。
+   * 由数据库函数 app.sync_runtime_binding 完成（幂等），随后清空绑定缓存使其立即生效。
+   */
+  private async syncRuntimeBinding(callPoint: string): Promise<void> {
+    try {
+      await this.db.execute(sql`SELECT app.sync_runtime_binding(${callPoint})`);
+    } catch (err) {
+      this.logger.warn(
+        `运行时绑定同步失败 callPoint=${callPoint}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return;
+    }
+    try {
+      const cache = this.moduleRef.get(AiCacheService, { strict: false });
+      cache?.invalidateBindingsCache();
+    } catch {
+      /* 缓存清了更好，拿不到也无所谓（TTL 5 分钟内自然过期） */
+    }
+  }
 
   /** 库里存的是 [{model,priority}]，也兼容纯字符串数组 */
   private normalizeFallbacks(raw: unknown): Array<{ model: string; priority: number }> {
@@ -215,6 +240,7 @@ export class ModelConfigV2Service {
     if (patch.enabled !== undefined) update.enabled = Boolean(patch.enabled);
 
     await this.db.update(modelBinding).set(update).where(eq(modelBinding.callPoint, callPoint));
+    await this.syncRuntimeBinding(callPoint);
     const after = await this.listBindings();
     const hit = after.find((b) => b.callPoint === callPoint);
     if (!hit) throw new NotFoundException(`调用点不存在：${callPoint}`);

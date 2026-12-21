@@ -1,5 +1,7 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
+import { sql } from 'drizzle-orm';
 import { apiConfigs } from '@server/database/schema';
+import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@server/selfhosted/platform.module';
 import type { AiTaskType, FallbackProviderBinding, ModelCapability } from '@shared/api.interface';
 import { OperationLogService } from '../operation-logs/operation-log.service';
 import { ErrorsService } from '../errors/errors.service';
@@ -18,7 +20,34 @@ export class AiFallbackService {
     private readonly operationLogService: OperationLogService,
     private readonly errorsService: ErrorsService,
     private readonly costLogService: CostLogsService,
+    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
   ) {}
+
+  /**
+   * 只给了模型名（没有 providerConfigId）时，按 provider_model → provider_config → api_configs 反查服务商 ID。
+   * 业务侧「按模型直接下单」的场景（如视频任务指定 model）走这里补齐，避免候选 providerId 为空导致直接失败。
+   */
+  private async resolveProviderIdByModel(model: string): Promise<string> {
+    if (!model) return '';
+    try {
+      const rows = await this.db.execute(sql`
+        SELECT ac.id AS id
+          FROM public.api_configs ac
+          JOIN app.provider_model pm ON pm.model_id = ${model}
+          JOIN app.provider_config pc ON pc.provider_code = pm.provider_code
+         WHERE ac.base_url = pc.base_url
+           AND ac.is_enabled = true
+         LIMIT 1
+      `);
+      const hit = (rows as unknown as Array<{ id: string }>)[0];
+      return hit?.id ?? '';
+    } catch (err) {
+      this.logger.warn(
+        `按模型反查服务商失败 model=${model}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return '';
+    }
+  }
 
   /**
    * 构建优先级候选列表（主服务商 + 备选列表）
@@ -303,6 +332,13 @@ export class AiFallbackService {
         ...candidates.filter((c) => c.model !== overrideModel),
       ];
     }
+
+    // ====== 补全 providerId：只给模型名的候选按模型反查服务商 ======
+    orderedCandidates = await Promise.all(
+      orderedCandidates.map(async (c) =>
+        c.providerId ? c : { ...c, providerId: await this.resolveProviderIdByModel(c.model) },
+      ),
+    );
 
     // ====== 前置过滤：跳过最近 6 小时内有未解决失败记录的模型 ======
     const skipChecks = await Promise.all(
