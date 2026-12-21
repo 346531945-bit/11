@@ -86,16 +86,18 @@ export interface MemberMutationData {
 export const NEED_LOGIN_META = 'authz:need_login';
 export const CAN_META = 'authz:can';
 
-export function NeedLogin(): any {
-  return (_target: any, _key: string, descriptor: PropertyDescriptor) => {
-    Reflect.defineMetadata(NEED_LOGIN_META, true, descriptor.value);
+export function NeedLogin(): MethodDecorator {
+  return (target, _propertyKey, descriptor) => {
+    const ref = descriptor?.value ?? target;
+    Reflect.defineMetadata(NEED_LOGIN_META, true, ref);
     return descriptor;
   };
 }
 
-export function Can(action: string, subject: string): any {
-  return (_target: any, _key: string, descriptor: PropertyDescriptor) => {
-    Reflect.defineMetadata(CAN_META, { action, subject }, descriptor.value);
+export function Can(action: string, subject: string): MethodDecorator {
+  return (target, _propertyKey, descriptor) => {
+    const ref = descriptor?.value ?? target;
+    Reflect.defineMetadata(CAN_META, { action, subject }, ref);
     return descriptor;
   };
 }
